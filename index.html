@@ -3697,6 +3697,137 @@
       border-radius: 14px;
       font-size: 0.92rem;
     }
+
+    /* ================= 独立设置页 (#settings) & 实时答题位置调节页 (#pos-editor) ================= */
+    #settings {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 92px;
+    }
+    .settings-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--glass-chrome-bg);
+      backdrop-filter: blur(var(--lg-blur-chrome)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+      -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(var(--lg-saturate)) brightness(var(--lg-brightness));
+      box-shadow: var(--glass-chrome-shadow);
+    }
+    .settings-page-title {
+      flex: 1;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--fg-strong);
+    }
+    #settings .modal-tabs {
+      margin: 0;
+    }
+    .settings-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cfg-action-btn {
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-deep);
+      background: var(--accent-soft);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 0.5px var(--accent-ring);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      transition: transform 170ms var(--lg-bounce), background 160ms;
+      touch-action: manipulation;
+    }
+    .cfg-action-btn:active { transform: scale(0.94); }
+
+    /* 答题位置实时调节页（与刷题页 1:1 等高结构，彻底消除拖动屏闪） */
+    #app.pos-active {
+      padding: 12px 14px 14px;
+      height: 100dvh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #pos-editor {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      gap: 10px;
+    }
+    #pos-preview-body {
+      contain: layout style;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: linear-gradient(155deg, rgba(248, 253, 250, 0.92) 0%, rgba(238, 248, 242, 0.88) 100%);
+    }
+    #pos-preview-body .option {
+      pointer-events: none;
+    }
+    .pos-control-dock {
+      flex-shrink: 0;
+      padding: 12px 16px max(14px, env(safe-area-inset-bottom, 14px));
+      border-radius: 22px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(242, 250, 245, 0.82) 100%);
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+        0 0 0 0.6px rgba(20, 52, 36, 0.1),
+        0 12px 30px -8px rgba(16, 44, 28, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pos-dock-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pos-dock-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--fg-strong);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pos-pct-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-deep);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .pos-done-btn {
+      height: var(--ctrl-h);
+      padding: 0 16px;
+      border: none;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(148deg, #3ab983 0%, #249062 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(34, 146, 99, 0.3);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pos-done-btn:active { transform: scale(0.94); }
   </style>
 </head>
 <body>
@@ -3755,188 +3886,6 @@
       <div class="fc-actions">
         <button type="button" id="btn-hint" class="fc-btn fc-btn-hint">提示</button>
         <button type="button" id="btn-show" class="fc-btn fc-btn-show">显示</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. 设置弹窗（页面增删 / 答题显示与名解背诵模板 / AI API配置） -->
-  <div id="settings-modal" class="lg-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-    <div class="lg-modal-card">
-      <div class="lg-modal-head">
-        <div>
-          <span class="lg-modal-badge">个性化配置</span>
-          <h3 class="lg-modal-title">设置</h3>
-        </div>
-        <button type="button" id="settings-close" class="lg-modal-close" aria-label="关闭">×</button>
-      </div>
-
-      <div class="modal-tabs" id="settings-tabs">
-        <button type="button" class="modal-tab-btn active" data-stab="pages">页面管理</button>
-        <button type="button" class="modal-tab-btn" data-stab="display">答题显示</button>
-        <button type="button" class="modal-tab-btn" data-stab="api">AI 解析 API</button>
-      </div>
-
-      <div class="lg-modal-body rich-body" id="settings-body">
-        <!-- Tab 1: 页面管理 -->
-        <div id="stab-pages">
-          <div class="cfg-group">
-            <div class="cfg-group-title">
-              <span>首页页面与题型显示</span>
-              <button type="button" class="mini-icon-btn" id="btn-goto-upload">＋ 上传添加</button>
-            </div>
-            <div id="bank-mgr-list"></div>
-          </div>
-          <div class="cfg-group">
-            <div class="cfg-group-title"><span>页面快捷操作</span></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button type="button" class="ghost-btn" id="btn-restore-default-banks">恢复内置兽医免疫学题库</button>
-              <button type="button" class="ghost-btn" id="btn-export-backup">导出题库与进度备份</button>
-              <button type="button" class="ghost-btn" id="btn-import-backup">导入备份 JSON</button>
-              <input type="file" id="backup-file-input" accept=".json" class="hidden">
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 2: 答题显示 -->
-        <div id="stab-display" class="hidden">
-          <div class="cfg-group">
-            <div class="cfg-group-title"><span>名词解释专项模板</span></div>
-            <div class="cfg-row">
-              <div>
-                <div class="cfg-label">启用「名词解释专项背诵」模板</div>
-                <div class="cfg-desc">开启后名词解释切换为等宽胶囊词表 + 吸底「背」按钮 + 竖向闪卡抽背（支持上下滑手势、星星标绿、随机字数提示滑条）</div>
-              </div>
-              <label class="lg-toggle">
-                <input type="checkbox" id="cfg-recite-tpl">
-                <span class="lg-toggle-track"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="cfg-group">
-            <div class="cfg-group-title"><span>答题交互与显示</span></div>
-            <div class="cfg-row">
-              <div>
-                <div class="cfg-label">专项刷题答对自动跳下一题</div>
-                <div class="cfg-desc">关闭后需手动点击「下一道」或按方向键切题</div>
-              </div>
-              <label class="lg-toggle">
-                <input type="checkbox" id="cfg-auto-next">
-                <span class="lg-toggle-track"></span>
-              </label>
-            </div>
-            <div class="cfg-row">
-              <div>
-                <div class="cfg-label">综合试卷刷题答对自动消除</div>
-                <div class="cfg-desc">开启时选对后卡片收起隐藏；关闭则保留绿色高亮</div>
-              </div>
-              <label class="lg-toggle">
-                <input type="checkbox" id="cfg-auto-vanish">
-                <span class="lg-toggle-track"></span>
-              </label>
-            </div>
-            <div class="cfg-row">
-              <div>
-                <div class="cfg-label">答对时默认展开解析</div>
-                <div class="cfg-desc">在专项刷题模式中，答对后自动展示答案解析</div>
-              </div>
-              <label class="lg-toggle">
-                <input type="checkbox" id="cfg-always-exp">
-                <span class="lg-toggle-track"></span>
-              </label>
-            </div>
-            <div class="cfg-row">
-              <div>
-                <div class="cfg-label">题目显示字号</div>
-                <div class="cfg-desc">统一调节题干、选项、填空与弹窗正文大小</div>
-              </div>
-              <div class="seg-mini" id="cfg-font-seg">
-                <button type="button" data-fscale="compact">紧凑</button>
-                <button type="button" data-fscale="normal">标准</button>
-                <button type="button" data-fscale="large">大号</button>
-              </div>
-            </div>
-            <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                <div>
-                  <div class="cfg-label">专项答题区域位置</div>
-                  <div class="cfg-desc">调节单选/多选题在屏幕中的上下高度，贴合拇指握持习惯</div>
-                </div>
-                <div class="seg-mini" id="cfg-quiz-pos-seg">
-                  <button type="button" data-qpos="10">偏上</button>
-                  <button type="button" data-qpos="50">居中</button>
-                  <button type="button" data-qpos="82">偏下</button>
-                </div>
-              </div>
-              <div class="cfg-pos-slider-row">
-                <span class="cfg-pos-tag">靠顶</span>
-                <input type="range" id="cfg-quiz-pos-slider" class="hint-slider" min="0" max="100" step="1" value="82" aria-label="答题区域垂直位置">
-                <span class="cfg-pos-tag">靠底</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="cfg-group">
-            <div class="cfg-group-title"><span>学习记录维护</span></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button type="button" class="ghost-btn danger" id="btn-clear-wrong">清空错题集</button>
-              <button type="button" class="ghost-btn danger" id="btn-reset-progress">重置全部学习进度</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 3: AI API 配置 -->
-        <div id="stab-api" class="hidden">
-          <div class="notice-box">
-            <strong>纯静态网页安全说明：</strong>本功能通过浏览器直连兼容 OpenAI 协议的接口（支持 DeepSeek、硅基流动、通义千问、智谱、Kimi、Gemini、OpenAI 等），您的 API Key 仅保存在本机浏览器 <code>localStorage</code> 中，不会上传任何第三方服务器，可安全部署在 GitHub Pages。
-          </div>
-
-          <div class="cfg-group">
-            <div class="cfg-group-title"><span>快速预设接口</span></div>
-            <div class="preset-pills" id="api-presets">
-              <button type="button" class="preset-pill" data-preset="deepseek">DeepSeek</button>
-              <button type="button" class="preset-pill" data-preset="siliconflow">硅基流动</button>
-              <button type="button" class="preset-pill" data-preset="qwen">通义千问</button>
-              <button type="button" class="preset-pill" data-preset="zhipu">智谱 GLM</button>
-              <button type="button" class="preset-pill" data-preset="moonshot">Kimi</button>
-              <button type="button" class="preset-pill" data-preset="gemini">Gemini</button>
-              <button type="button" class="preset-pill" data-preset="openai">OpenAI</button>
-              <button type="button" class="preset-pill" data-preset="custom">自定义</button>
-            </div>
-
-            <div class="lg-field">
-              <label for="api-base-url">API Base URL（完整地址或 /v1 根路径）</label>
-              <input type="url" id="api-base-url" class="lg-input" placeholder="例如 https://api.deepseek.com/v1/chat/completions">
-            </div>
-
-            <div class="lg-field">
-              <label for="api-key">
-                <span>API Key</span>
-                <button type="button" class="mini-icon-btn" id="btn-toggle-key">显示密钥</button>
-              </label>
-              <input type="password" id="api-key" class="lg-input" placeholder="sk-..." autocomplete="off">
-            </div>
-
-            <div class="lg-field">
-              <label for="api-model">模型名称（Model）</label>
-              <input type="text" id="api-model" class="lg-input" placeholder="例如 deepseek-chat">
-            </div>
-
-            <div class="lg-field">
-              <label for="api-prompt">
-                <span>AI 题库解析系统提示词（可自定义）</span>
-                <button type="button" class="mini-icon-btn" id="btn-reset-prompt">恢复默认</button>
-              </label>
-              <textarea id="api-prompt" class="lg-textarea" style="min-height:118px;font-size:0.8rem;"></textarea>
-            </div>
-
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button type="button" class="primary-btn" id="btn-save-api" style="height:40px;padding:0 20px;font-size:0.88rem;">保存 API 配置</button>
-              <button type="button" class="ghost-btn" id="btn-test-api">测试连接</button>
-              <span id="api-test-msg" style="font-size:0.8rem;font-weight:600;color:var(--muted);"></span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -4236,6 +4185,213 @@
         <button type="button" id="redo-btn" class="redo-btn hidden">重做</button>
       </div>
     </section>
+    <!-- 独立设置页 -->
+    <section id="settings" class="screen hidden">
+      <div class="settings-topbar">
+        <button type="button" id="settings-back" class="back">← 返回</button>
+        <div class="settings-page-title">设置</div>
+        <div style="width:68px;flex-shrink:0;"></div>
+      </div>
+      <div class="modal-tabs" id="settings-tabs">
+        <button type="button" class="modal-tab-btn active" data-stab="pages">页面管理</button>
+        <button type="button" class="modal-tab-btn" data-stab="display">答题显示</button>
+        <button type="button" class="modal-tab-btn" data-stab="api">AI 解析 API</button>
+      </div>
+
+      <div class="settings-content" id="settings-body">
+        <!-- Tab 1: 页面管理 -->
+        <div id="stab-pages">
+          <div class="cfg-group">
+            <div class="cfg-group-title">
+              <span>首页页面与题型显示</span>
+              <button type="button" class="mini-icon-btn" id="btn-goto-upload">＋ 上传添加</button>
+            </div>
+            <div id="bank-mgr-list"></div>
+          </div>
+          <div class="cfg-group">
+            <div class="cfg-group-title"><span>页面快捷操作</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="ghost-btn" id="btn-restore-default-banks">恢复内置兽医免疫学题库</button>
+              <button type="button" class="ghost-btn" id="btn-export-backup">导出题库与进度备份</button>
+              <button type="button" class="ghost-btn" id="btn-import-backup">导入备份 JSON</button>
+              <input type="file" id="backup-file-input" accept=".json" class="hidden">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 答题显示 -->
+        <div id="stab-display" class="hidden">
+          <div class="cfg-group">
+            <div class="cfg-group-title"><span>名词解释专项模板</span></div>
+            <div class="cfg-row">
+              <div>
+                <div class="cfg-label">启用「名词解释专项背诵」模板</div>
+                <div class="cfg-desc">开启后名词解释切换为等宽胶囊词表 + 吸底「背」按钮 + 竖向闪卡抽背（支持上下滑手势、星星标绿、随机字数提示滑条）</div>
+              </div>
+              <label class="lg-toggle">
+                <input type="checkbox" id="cfg-recite-tpl">
+                <span class="lg-toggle-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <div class="cfg-group-title"><span>答题交互与显示</span></div>
+            <div class="cfg-row">
+              <div>
+                <div class="cfg-label">专项刷题答对自动跳下一题</div>
+                <div class="cfg-desc">关闭后需手动点击「下一道」或按方向键切题</div>
+              </div>
+              <label class="lg-toggle">
+                <input type="checkbox" id="cfg-auto-next">
+                <span class="lg-toggle-track"></span>
+              </label>
+            </div>
+            <div class="cfg-row">
+              <div>
+                <div class="cfg-label">综合试卷刷题答对自动消除</div>
+                <div class="cfg-desc">开启时选对后卡片收起隐藏；关闭则保留绿色高亮</div>
+              </div>
+              <label class="lg-toggle">
+                <input type="checkbox" id="cfg-auto-vanish">
+                <span class="lg-toggle-track"></span>
+              </label>
+            </div>
+            <div class="cfg-row">
+              <div>
+                <div class="cfg-label">答对时默认展开解析</div>
+                <div class="cfg-desc">在专项刷题模式中，答对后自动展示答案解析</div>
+              </div>
+              <label class="lg-toggle">
+                <input type="checkbox" id="cfg-always-exp">
+                <span class="lg-toggle-track"></span>
+              </label>
+            </div>
+            <div class="cfg-row">
+              <div>
+                <div class="cfg-label">题目显示字号</div>
+                <div class="cfg-desc">统一调节题干、选项、填空与弹窗正文大小</div>
+              </div>
+              <div class="seg-mini" id="cfg-font-seg">
+                <button type="button" data-fscale="compact">紧凑</button>
+                <button type="button" data-fscale="normal">标准</button>
+                <button type="button" data-fscale="large">大号</button>
+              </div>
+            </div>
+            <div class="cfg-row">
+              <div>
+                <div class="cfg-label">专项答题区域位置</div>
+                <div class="cfg-desc">当前：<span id="cfg-pos-summary">偏下（82%）</span> · 进入实时答题界面拖动调节</div>
+              </div>
+              <button type="button" id="btn-open-pos-editor" class="cfg-action-btn">设置 →</button>
+            </div>
+          </div>
+
+          <div class="cfg-group">
+            <div class="cfg-group-title"><span>学习记录维护</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="ghost-btn danger" id="btn-clear-wrong">清空错题集</button>
+              <button type="button" class="ghost-btn danger" id="btn-reset-progress">重置全部学习进度</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: AI API 配置 -->
+        <div id="stab-api" class="hidden">
+          <div class="notice-box">
+            <strong>纯静态网页安全说明：</strong>本功能通过浏览器直连兼容 OpenAI 协议的接口（支持 DeepSeek、硅基流动、通义千问、智谱、Kimi、Gemini、OpenAI 等），您的 API Key 仅保存在本机浏览器 <code>localStorage</code> 中，不会上传任何第三方服务器，可安全部署在 GitHub Pages。
+          </div>
+
+          <div class="cfg-group">
+            <div class="cfg-group-title"><span>快速预设接口</span></div>
+            <div class="preset-pills" id="api-presets">
+              <button type="button" class="preset-pill" data-preset="deepseek">DeepSeek</button>
+              <button type="button" class="preset-pill" data-preset="siliconflow">硅基流动</button>
+              <button type="button" class="preset-pill" data-preset="qwen">通义千问</button>
+              <button type="button" class="preset-pill" data-preset="zhipu">智谱 GLM</button>
+              <button type="button" class="preset-pill" data-preset="moonshot">Kimi</button>
+              <button type="button" class="preset-pill" data-preset="gemini">Gemini</button>
+              <button type="button" class="preset-pill" data-preset="openai">OpenAI</button>
+              <button type="button" class="preset-pill" data-preset="custom">自定义</button>
+            </div>
+
+            <div class="lg-field">
+              <label for="api-base-url">API Base URL（完整地址或 /v1 根路径）</label>
+              <input type="url" id="api-base-url" class="lg-input" placeholder="例如 https://api.deepseek.com/v1/chat/completions">
+            </div>
+
+            <div class="lg-field">
+              <label for="api-key">
+                <span>API Key</span>
+                <button type="button" class="mini-icon-btn" id="btn-toggle-key">显示密钥</button>
+              </label>
+              <input type="password" id="api-key" class="lg-input" placeholder="sk-..." autocomplete="off">
+            </div>
+
+            <div class="lg-field">
+              <label for="api-model">模型名称（Model）</label>
+              <input type="text" id="api-model" class="lg-input" placeholder="例如 deepseek-chat">
+            </div>
+
+            <div class="lg-field">
+              <label for="api-prompt">
+                <span>AI 题库解析系统提示词（可自定义）</span>
+                <button type="button" class="mini-icon-btn" id="btn-reset-prompt">恢复默认</button>
+              </label>
+              <textarea id="api-prompt" class="lg-textarea" style="min-height:118px;font-size:0.8rem;"></textarea>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="primary-btn" id="btn-save-api" style="height:40px;padding:0 20px;font-size:0.88rem;">保存 API 配置</button>
+              <button type="button" class="ghost-btn" id="btn-test-api">测试连接</button>
+              <span id="api-test-msg" style="font-size:0.8rem;font-weight:600;color:var(--muted);"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 专项答题区域位置实时调节页 -->
+    <section id="pos-editor" class="screen hidden">
+      <div class="quiz-top">
+        <button type="button" id="pos-back-btn" class="back">← 返回</button>
+        <span class="quiz-progress">调节答题位置</span>
+        <button type="button" id="pos-done-btn" class="pos-done-btn">完成</button>
+      </div>
+
+      <div id="pos-preview-body" class="quiz-body">
+        <div id="pos-preview-inner" class="quiz-inner">
+          <div class="quiz-stem-zone">
+            <div class="locate-hint">单选题 · 实时预览</div>
+            <div class="question-stem">免疫防御功能低下的机体易发生（　　）。</div>
+          </div>
+          <div class="quiz-thumb-zone">
+            <div class="options">
+              <div class="option"><span class="opt-key">A</span><span class="opt-text">移植排斥反应</span></div>
+              <div class="option selected"><span class="opt-key">B</span><span class="opt-text">反复感染</span></div>
+              <div class="option"><span class="opt-key">C</span><span class="opt-text">肿瘤</span></div>
+              <div class="option"><span class="opt-key">D</span><span class="opt-text">超敏反应</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pos-control-dock">
+        <div class="pos-dock-top">
+          <div class="pos-dock-label">拖动调节上下位置 <span id="pos-live-pct" class="pos-pct-pill">82%</span></div>
+          <div class="seg-mini" id="pos-preset-seg">
+            <button type="button" data-qpos="10">偏上</button>
+            <button type="button" data-qpos="50">居中</button>
+            <button type="button" data-qpos="82">偏下</button>
+          </div>
+        </div>
+        <div class="cfg-pos-slider-row">
+          <span class="cfg-pos-tag">靠顶</span>
+          <input type="range" id="pos-live-slider" class="hint-slider" min="0" max="100" step="1" value="82" aria-label="实时调节答题区域垂直位置">
+          <span class="cfg-pos-tag">靠底</span>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- 底部悬浮液态玻璃 Dock 栏（首页 / 错题库 / 设置） -->
@@ -4363,11 +4519,29 @@
       function saveStore() { saveJSON(LS_STORE, store); }
       function saveApiConfig() { saveJSON(LS_API, apiConfig); }
 
+      function applyQuizPosToTargets(pos) {
+        var topStr = String(pos);
+        var botStr = String(100 - pos);
+        var qi = $("quiz-inner");
+        if (qi) {
+          qi.style.setProperty("--quiz-pos-top", topStr);
+          qi.style.setProperty("--quiz-pos-bot", botStr);
+        }
+        var pi = $("pos-preview-inner");
+        if (pi) {
+          pi.style.setProperty("--quiz-pos-top", topStr);
+          pi.style.setProperty("--quiz-pos-bot", botStr);
+        }
+      }
+      function formatPosLabel(pos) {
+        if (pos <= 26) return "偏上（" + pos + "%）";
+        if (pos <= 64) return "居中（" + pos + "%）";
+        return "偏下（" + pos + "%）";
+      }
       function applyDisplaySettings() {
         document.documentElement.setAttribute("data-font-scale", store.settings.fontScale || "normal");
         var pos = clamp(Number(store.settings.quizPosPct != null ? store.settings.quizPosPct : 82), 0, 100);
-        document.documentElement.style.setProperty("--quiz-pos-top", String(pos));
-        document.documentElement.style.setProperty("--quiz-pos-bot", String(100 - pos));
+        applyQuizPosToTargets(pos);
       }
       applyDisplaySettings();
 
@@ -4494,7 +4668,8 @@
       var currentScreen = "home";
       var autoNextTimer = null;
       var screenTransTimer = null;
-      var SCREEN_DEPTH = { home: 0, mode: 1, paper: 1, quiz: 2, result: 3 };
+      var SCREEN_DEPTH = { home: 0, settings: 1, mode: 1, paper: 1, quiz: 2, "pos-editor": 2, result: 3 };
+      var settingsReturnScreen = "home";
       var REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       function clearScreenAnimClasses(el) {
@@ -4513,20 +4688,24 @@
         var app = $("app");
 
         function activateNext(animateEnter) {
-          ["home", "mode", "quiz", "paper", "result"].forEach(function (sn) {
+          ["home", "mode", "quiz", "paper", "result", "settings", "pos-editor"].forEach(function (sn) {
             var el = $(sn);
+            if (!el) return;
             clearScreenAnimClasses(el);
             el.classList.toggle("hidden", sn !== s);
           });
           app.classList.toggle("paper-active", s === "paper");
           app.classList.toggle("quiz-active", s === "quiz");
-          document.body.classList.toggle("lock-body", s === "paper" || s === "quiz");
+          app.classList.toggle("pos-active", s === "pos-editor");
+          document.body.classList.toggle("lock-body", s === "paper" || s === "quiz" || s === "pos-editor");
           var dock = $("bottom-dock");
           if (dock) {
-            dock.classList.toggle("is-hidden", s !== "home");
+            var showDock = (s === "home") || (s === "settings" && settingsReturnScreen === "home");
+            dock.classList.toggle("is-hidden", !showDock);
             if (s === "home") setDockActive("home");
+            else if (s === "settings") setDockActive("settings");
           }
-          if (s !== "paper" && s !== "quiz") window.scrollTo(0, 0);
+          if (s !== "paper" && s !== "quiz" && s !== "pos-editor") window.scrollTo(0, 0);
           if (animateEnter && !REDUCED_MOTION) {
             nextEl.classList.add(isForward ? "is-entering-fwd" : "is-entering-back");
             setTimeout(function () { clearScreenAnimClasses(nextEl); }, 340);
@@ -4550,7 +4729,7 @@
       }
 
       function anyModalOpen() {
-        return ["lg-modal", "flash-backdrop", "settings-modal", "upload-modal"].some(function (id) {
+        return ["lg-modal", "flash-backdrop", "upload-modal"].some(function (id) {
           return $(id).classList.contains("open");
         });
       }
@@ -4589,9 +4768,12 @@
             try { history.pushState({ screen: currentScreen }, ""); } catch (e) {}
             return;
           }
-          if ($("settings-modal").classList.contains("open")) {
-            closeSettingsModal();
-            try { history.pushState({ screen: currentScreen }, ""); } catch (e) {}
+          if (currentScreen === "pos-editor") {
+            closePosEditor(true);
+            return;
+          }
+          if (currentScreen === "settings") {
+            closeSettingsModal(true);
             return;
           }
           if ($("lg-modal").classList.contains("open")) {
@@ -6298,22 +6480,46 @@
       var activeSettingsTab = "pages";
 
       function openSettingsModal(initialTab) {
+        if (currentScreen !== "settings" && currentScreen !== "pos-editor") {
+          settingsReturnScreen = currentScreen || "home";
+        }
         activeSettingsTab = initialTab || "pages";
         switchSettingsTab(activeSettingsTab);
         syncSettingsForm();
         renderBankManager();
-        var m = $("settings-modal");
-        m.classList.add("open");
-        m.setAttribute("aria-hidden", "false");
-        syncBodyModalLock();
+        show("settings");
       }
 
-      function closeSettingsModal() {
-        var m = $("settings-modal");
-        m.classList.remove("open");
-        m.setAttribute("aria-hidden", "true");
-        syncBodyModalLock();
-        if (currentScreen === "home") setDockActive("home");
+      function closeSettingsModal(fromPop) {
+        var target = settingsReturnScreen || "home";
+        if (target === "home") renderHome();
+        show(target, fromPop);
+      }
+
+      function openPosEditor() {
+        var curPos = clamp(Number(store.settings.quizPosPct != null ? store.settings.quizPosPct : 82), 0, 100);
+        syncPosEditorUI(curPos);
+        show("pos-editor");
+      }
+
+      function closePosEditor(fromPop) {
+        saveStore();
+        syncSettingsForm();
+        show("settings", fromPop);
+      }
+
+      function syncPosEditorUI(pos) {
+        applyQuizPosToTargets(pos);
+        var sl = $("pos-live-slider");
+        if (sl) sl.value = String(pos);
+        var pill = $("pos-live-pct");
+        if (pill) pill.textContent = pos + "%";
+        var seg = $("pos-preset-seg");
+        if (seg) {
+          seg.querySelectorAll("button").forEach(function (b) {
+            b.classList.toggle("active", Math.abs(pos - Number(b.dataset.qpos)) <= 14);
+          });
+        }
       }
 
       function switchSettingsTab(tab) {
@@ -6347,15 +6553,8 @@
           b.classList.toggle("active", b.dataset.fscale === (store.settings.fontScale || "normal"));
         });
         var curPos = clamp(Number(store.settings.quizPosPct != null ? store.settings.quizPosPct : 82), 0, 100);
-        var posSlider = $("cfg-quiz-pos-slider");
-        if (posSlider) posSlider.value = String(curPos);
-        var posSeg = $("cfg-quiz-pos-seg");
-        if (posSeg) {
-          posSeg.querySelectorAll("button").forEach(function (b) {
-            var target = Number(b.dataset.qpos);
-            b.classList.toggle("active", Math.abs(curPos - target) <= 14);
-          });
-        }
+        var posSummary = $("cfg-pos-summary");
+        if (posSummary) posSummary.textContent = formatPosLabel(curPos);
 
         $("api-base-url").value = apiConfig.baseUrl || "";
         $("api-key").value = apiConfig.apiKey || "";
@@ -6504,6 +6703,7 @@
         if (!btn) return;
         var tab = btn.dataset.dockTab;
         if (tab === "home") {
+          settingsReturnScreen = "home";
           setDockActive("home");
           if (currentScreen !== "home") { renderHome(); show("home"); }
           else { window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -6545,24 +6745,32 @@
         syncSettingsForm();
       });
 
-      $("cfg-quiz-pos-seg").addEventListener("click", function (e) {
+      $("btn-open-pos-editor").addEventListener("click", openPosEditor);
+      $("pos-back-btn").addEventListener("click", function () { closePosEditor(); });
+      $("pos-done-btn").addEventListener("click", function () {
+        closePosEditor();
+        showToast("已保存答题位置：" + formatPosLabel(store.settings.quizPosPct));
+      });
+      $("pos-preset-seg").addEventListener("click", function (e) {
         var b = e.target.closest("button"); if (!b) return;
         store.settings.quizPosPct = Number(b.dataset.qpos);
+        syncPosEditorUI(store.settings.quizPosPct);
         saveStore();
-        applyDisplaySettings();
-        syncSettingsForm();
       });
-
-      $("cfg-quiz-pos-slider").addEventListener("input", function () {
-        store.settings.quizPosPct = Number(this.value);
-        applyDisplaySettings();
-        var curPos = store.settings.quizPosPct;
-        $("cfg-quiz-pos-seg").querySelectorAll("button").forEach(function (b) {
-          b.classList.toggle("active", Math.abs(curPos - Number(b.dataset.qpos)) <= 14);
-        });
+      var posRafId = 0, pendingPosVal = null;
+      $("pos-live-slider").addEventListener("input", function () {
+        pendingPosVal = Number(this.value);
+        store.settings.quizPosPct = pendingPosVal;
+        if (!posRafId) {
+          posRafId = requestAnimationFrame(function () {
+            posRafId = 0;
+            if (pendingPosVal != null) syncPosEditorUI(pendingPosVal);
+          });
+        }
       });
-      $("cfg-quiz-pos-slider").addEventListener("change", function () {
+      $("pos-live-slider").addEventListener("change", function () {
         store.settings.quizPosPct = Number(this.value);
+        syncPosEditorUI(store.settings.quizPosPct);
         saveStore();
       });
 
@@ -6755,10 +6963,8 @@
       document.querySelectorAll("[data-open-settings]").forEach(function (el) {
         el.addEventListener("click", function () { openSettingsModal("display"); });
       });
-      $("settings-close").addEventListener("click", closeSettingsModal);
-      $("settings-modal").addEventListener("click", function (e) { if (e.target === this) closeSettingsModal(); });
+      $("settings-back").addEventListener("click", function () { closeSettingsModal(); });
       $("btn-goto-upload").addEventListener("click", function () {
-        closeSettingsModal();
         openUploadModal();
       });
 
@@ -7539,7 +7745,8 @@
         if (e.key === "Escape") {
           if (flashState.open) { closeFlashCard(); return; }
           if ($("upload-modal").classList.contains("open")) { closeUploadModal(); return; }
-          if ($("settings-modal").classList.contains("open")) { closeSettingsModal(); return; }
+          if (currentScreen === "pos-editor") { closePosEditor(); return; }
+          if (currentScreen === "settings") { closeSettingsModal(); return; }
           if ($("lg-modal").classList.contains("open")) { closeModal(); return; }
         }
 
