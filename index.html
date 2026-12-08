@@ -2431,7 +2431,7 @@
     /* ================= 设置弹窗 & 上传解析弹窗 专属控件 ================= */
     .modal-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 4px;
       padding: 4px;
       margin: 12px 20px 0;
@@ -3828,6 +3828,110 @@
       touch-action: manipulation;
     }
     .pos-done-btn:active { transform: scale(0.94); }
+
+    /* 刷题左右滑跟手态 */
+    .quiz-inner.is-swipe-dragging {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    /* 历史记录列表与统计卡片 */
+    .hist-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hist-stat-card {
+      padding: 11px 8px;
+      border-radius: 14px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 0 0 0.5px var(--surface-border);
+    }
+    .hist-stat-val {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--accent-deep);
+      line-height: 1.25;
+    }
+    .hist-stat-lbl {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .hist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .hist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow: inset 0 1px 1px #fff, 0 0 0 0.5px var(--surface-border);
+    }
+    .hist-item-left {
+      min-width: 0;
+      flex: 1;
+    }
+    .hist-item-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--fg-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hist-item-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .hist-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      color: var(--accent-deep);
+      background: var(--accent-soft);
+    }
+    .hist-score-pill {
+      flex-shrink: 0;
+      min-width: 54px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .hist-score-pill.is-high {
+      color: var(--right);
+      background: rgba(21, 145, 83, 0.13);
+    }
+    .hist-score-pill.is-mid {
+      color: var(--warn-amber);
+      background: rgba(198, 118, 20, 0.13);
+    }
+    .hist-score-pill.is-low {
+      color: var(--wrong);
+      background: rgba(212, 32, 41, 0.12);
+    }
+    .hist-empty {
+      text-align: center;
+      padding: 28px 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -4025,9 +4129,6 @@
     <section id="mode" class="screen hidden">
       <div class="mode-topbar">
         <button type="button" class="back" data-go-home>← 返回</button>
-        <button type="button" class="topbar-icon-btn" data-open-settings aria-label="设置" title="设置">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        </button>
       </div>
       <div class="mode-center">
         <h2 id="mode-title" class="mode-title"></h2>
@@ -4129,9 +4230,6 @@
         <span id="quiz-progress" class="quiz-progress"></span>
         <div class="quiz-top-right">
           <span id="quiz-score" class="quiz-score"></span>
-          <button type="button" class="topbar-icon-btn" data-open-settings aria-label="设置" title="设置">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-          </button>
         </div>
       </div>
 
@@ -4161,9 +4259,7 @@
       <div class="paper-topbar">
         <button type="button" class="back" data-go-home>← 返回</button>
         <div id="paper-title" class="paper-title"></div>
-        <button type="button" class="topbar-icon-btn" data-open-settings aria-label="设置" title="设置">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        </button>
+        <div style="width:68px;flex-shrink:0;"></div>
       </div>
 
       <div id="paper-nav-strip" class="paper-nav-strip"></div>
@@ -4195,7 +4291,8 @@
       <div class="modal-tabs" id="settings-tabs">
         <button type="button" class="modal-tab-btn active" data-stab="pages">页面管理</button>
         <button type="button" class="modal-tab-btn" data-stab="display">答题显示</button>
-        <button type="button" class="modal-tab-btn" data-stab="api">AI 解析 API</button>
+        <button type="button" class="modal-tab-btn" data-stab="history">历史记录</button>
+        <button type="button" class="modal-tab-btn" data-stab="api">AI 解析</button>
       </div>
 
       <div class="settings-content" id="settings-body">
@@ -4296,7 +4393,22 @@
           </div>
         </div>
 
-        <!-- Tab 3: AI API 配置 -->
+        <!-- Tab 3: 历史记录 -->
+        <div id="stab-history" class="hidden">
+          <div class="cfg-group">
+            <div class="cfg-group-title">
+              <span>刷题统计</span>
+              <button type="button" class="mini-icon-btn danger" id="btn-clear-history">清空记录</button>
+            </div>
+            <div class="hist-stats-grid" id="hist-stats-grid"></div>
+          </div>
+          <div class="cfg-group">
+            <div class="cfg-group-title"><span>最近刷题记录</span></div>
+            <div id="hist-list" class="hist-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: AI API 配置 -->
         <div id="stab-api" class="hidden">
           <div class="notice-box">
             <strong>纯静态网页安全说明：</strong>本功能通过浏览器直连兼容 OpenAI 协议的接口（支持 DeepSeek、硅基流动、通义千问、智谱、Kimi、Gemini、OpenAI 等），您的 API Key 仅保存在本机浏览器 <code>localStorage</code> 中，不会上传任何第三方服务器，可安全部署在 GitHub Pages。
@@ -4489,22 +4601,23 @@
       store.seqPos = store.seqPos || {};
       store.paperSeen = store.paperSeen || {};
       store.termMastered = store.termMastered || {};
+      store.history = Array.isArray(store.history) ? store.history : [];
       store.customQuizBanks = Array.isArray(store.customQuizBanks) ? store.customQuizBanks : [];
       store.customPapers = Array.isArray(store.customPapers) ? store.customPapers : [];
       store.hiddenBanks = store.hiddenBanks || {};
       store.hiddenSections = store.hiddenSections || {};
       store.settings = Object.assign({
         enableReciteTemplate: true,
-        autoNext: false,
+        autoNext: true,
         autoVanish: false,
         alwaysShowExp: false,
         fontScale: "normal",
         quizPosPct: 82
       }, store.settings || {});
-      if (!store._defaultsV2) {
-        store.settings.autoNext = false;
+      if (!store._defaultsV3) {
+        store.settings.autoNext = true;
         store.settings.autoVanish = false;
-        store._defaultsV2 = true;
+        store._defaultsV3 = true;
         saveJSON(LS_STORE, store);
       }
 
@@ -5195,21 +5308,68 @@
 
       $("start-type").addEventListener("click", function () {
         if (!currentPool || !currentMat) return;
-        var list;
+        var list, modeLabel;
+        var typeTag = currentType === "multi" ? "多选" : "单选";
         if (rangeState.activeSub === "seq") {
           var from = rangeState.seqFrom - 1, to = rangeState.seqTo;
           if (from >= to) { showToast("起始题号需小于等于结束题号"); return; }
           list = currentPool.slice(from, to);
+          modeLabel = typeTag + " · 顺序 " + rangeState.seqFrom + "–" + rangeState.seqTo;
         } else {
-          list = shuffle(currentPool.slice()).slice(0, Math.min(rangeState.shuffleCount, currentPool.length));
+          var cnt = Math.min(rangeState.shuffleCount, currentPool.length);
+          list = shuffle(currentPool.slice()).slice(0, cnt);
+          modeLabel = typeTag + " · 随机 " + cnt + " 题";
         }
-        startTest(currentMat, list);
+        startTest(currentMat, list, modeLabel);
       });
 
       var session = null;
 
-      function startTest(mat, list) {
-        session = { mode: "test", mid: mat.id, list: list, idx: 0, userAns: {}, correctCount: 0, _multiSel: [] };
+      function formatHistTime(ts) {
+        var d = new Date(ts);
+        var pad = function (n) { return n < 10 ? "0" + n : String(n); };
+        return pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+      }
+
+      function recordSessionHistory(completed) {
+        if (!session || !session.list || !session.list.length) return;
+        var answered = Object.keys(session.userAns || {}).length;
+        if (!completed && answered === 0) return;
+        var total = session.list.length;
+        var denom = completed ? total : answered;
+        var score = denom > 0 ? Math.round((session.correctCount / denom) * 100) : 0;
+        var entry = {
+          id: session._histId,
+          ts: Date.now(),
+          time: formatHistTime(Date.now()),
+          title: session.title || "专项刷题",
+          modeLabel: session.modeLabel || (session.isWrongbook ? "错题重练" : "专项刷题"),
+          total: total,
+          answered: answered,
+          correct: session.correctCount,
+          score: score,
+          completed: !!completed
+        };
+        var idx = store.history.findIndex(function (h) { return h.id === entry.id; });
+        if (idx >= 0) store.history.splice(idx, 1);
+        store.history.unshift(entry);
+        if (store.history.length > 60) store.history.length = 60;
+        saveStore();
+      }
+
+      function startTest(mat, list, modeLabel) {
+        session = {
+          _histId: "h_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          mode: "test",
+          mid: mat.id,
+          title: mat.title,
+          modeLabel: modeLabel || "专项刷题",
+          list: list,
+          idx: 0,
+          userAns: {},
+          correctCount: 0,
+          _multiSel: []
+        };
         show("quiz");
         renderQuestion(false);
       }
@@ -5219,7 +5379,19 @@
         if (!qs.length) { showToast("还没有错题～"); return; }
         var sq = qs.filter(function (q) { return q.answer.length === 1; });
         var mq = qs.filter(function (q) { return q.answer.length > 1; });
-        session = { mode: "test", mid: null, list: shuffle(sq).concat(shuffle(mq)), idx: 0, userAns: {}, correctCount: 0, isWrongbook: true, _multiSel: [] };
+        session = {
+          _histId: "h_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          mode: "test",
+          mid: null,
+          title: "错题集重练",
+          modeLabel: "错题集 · " + qs.length + " 题",
+          list: shuffle(sq).concat(shuffle(mq)),
+          idx: 0,
+          userAns: {},
+          correctCount: 0,
+          isWrongbook: true,
+          _multiSel: []
+        };
         show("quiz");
         renderQuestion(false);
       }
@@ -5315,10 +5487,10 @@
 
         revealResult(q, session.userAns[q._uid]);
 
-        if (ok && store.settings.autoNext && !store.settings.alwaysShowExp) {
+        if (ok && store.settings.autoNext) {
           $("submit-btn").classList.add("hidden");
           if (autoNextTimer) clearTimeout(autoNextTimer);
-          var delay = (q.explanation && q.explanation.trim()) ? 900 : 520;
+          var delay = (q.explanation && q.explanation.trim()) ? 950 : 520;
           autoNextTimer = setTimeout(function () {
             autoNextTimer = null;
             if (session.idx < session.list.length - 1) { session.idx++; renderQuestion(true, 1); }
@@ -5375,6 +5547,7 @@
 
       function finishTest() {
         var total = session.list.length; if (!total) return;
+        recordSessionHistory(true);
         var score = Math.round(session.correctCount / total * 100);
         $("result-score").textContent = score + " 分";
         $("result-detail").textContent = "共 " + total + " 题，答对 " + session.correctCount + " 题" +
@@ -5406,6 +5579,7 @@
 
       $("redo-btn").addEventListener("click", function () {
         if (!session || !session.list.length) return;
+        session._histId = "h_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
         session.idx = 0; session.userAns = {}; session.correctCount = 0; session._multiSel = [];
         show("quiz");
         renderQuestion(false);
@@ -5419,6 +5593,72 @@
         if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
         if (session && session.idx > 0) { session.idx--; renderQuestion(true, -1); }
       });
+
+      /* 专项答题页左右滑切题（左滑下一道 / 右滑上一道，无提示文字） */
+      (function initQuizSwipeNav() {
+        var box = $("quiz-choice"), inner = $("quiz-inner");
+        var sx = 0, sy = 0, st = 0, dx = 0, tracking = false, swiping = false;
+        var THRESHOLD = 48, FLICK_DIST = 28, FLICK_MS = 260;
+
+        function resetSwipeStyle() {
+          inner.classList.remove("is-swipe-dragging");
+          inner.style.transform = "";
+          inner.style.opacity = "";
+        }
+
+        box.addEventListener("touchstart", function (e) {
+          if (currentScreen !== "quiz" || !session || anyModalOpen()) return;
+          if (!e.touches || e.touches.length !== 1) return;
+          var x = e.touches[0].clientX;
+          if (x < 24 || x > window.innerWidth - 24) return;
+          sx = x; sy = e.touches[0].clientY; st = Date.now(); dx = 0;
+          tracking = true; swiping = false;
+        }, { passive: true });
+
+        box.addEventListener("touchmove", function (e) {
+          if (!tracking || !e.touches || e.touches.length !== 1) return;
+          var curDx = e.touches[0].clientX - sx;
+          var curDy = e.touches[0].clientY - sy;
+          if (!swiping) {
+            if (Math.abs(curDx) < 10 && Math.abs(curDy) < 10) return;
+            if (Math.abs(curDx) <= Math.abs(curDy) * 1.25) {
+              tracking = false;
+              return;
+            }
+            swiping = true;
+          }
+          e.preventDefault();
+          dx = curDx;
+          var atFirst = (session.idx === 0 && dx > 0);
+          var damp = clamp(dx * (atFirst ? 0.18 : 0.42), -76, 76);
+          inner.classList.add("is-swipe-dragging");
+          inner.style.transform = "translate3d(" + damp + "px, 0, 0)";
+          inner.style.opacity = String(Math.max(0.72, 1 - Math.abs(damp) / 260));
+        }, { passive: false });
+
+        function onTouchEnd() {
+          if (!tracking) return;
+          tracking = false;
+          if (!swiping) { dx = 0; return; }
+          swiping = false;
+          var quick = (Date.now() - st) <= FLICK_MS;
+          var goNext = (dx <= -THRESHOLD || (quick && dx <= -FLICK_DIST));
+          var goPrev = (dx >= THRESHOLD || (quick && dx >= FLICK_DIST));
+          dx = 0;
+          resetSwipeStyle();
+          if (goNext) {
+            if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+            if (session.idx < session.list.length - 1) { session.idx++; renderQuestion(true, 1); }
+            else finishTest();
+          } else if (goPrev && session.idx > 0) {
+            if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+            session.idx--;
+            renderQuestion(true, -1);
+          }
+        }
+        box.addEventListener("touchend", onTouchEnd);
+        box.addEventListener("touchcancel", function () { tracking = false; swiping = false; dx = 0; resetSwipeStyle(); });
+      })();
 
       /* ================= 全题型综合试卷互动引擎（#paper） ================= */
       var paperState = {
@@ -6522,13 +6762,55 @@
         }
       }
 
+      function renderHistoryList() {
+        var statsEl = $("hist-stats-grid");
+        var listEl = $("hist-list");
+        if (!statsEl || !listEl) return;
+        var hist = store.history || [];
+        var totalSessions = hist.length;
+        var totalAnswered = hist.reduce(function (acc, h) { return acc + (h.answered || h.total || 0); }, 0);
+        var totalCorrect = hist.reduce(function (acc, h) { return acc + (h.correct || 0); }, 0);
+        var avgAcc = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+
+        statsEl.innerHTML =
+          '<div class="hist-stat-card"><div class="hist-stat-val">' + totalSessions + '</div><div class="hist-stat-lbl">练习次数</div></div>' +
+          '<div class="hist-stat-card"><div class="hist-stat-val">' + totalAnswered + '</div><div class="hist-stat-lbl">累计答题</div></div>' +
+          '<div class="hist-stat-card"><div class="hist-stat-val">' + avgAcc + '%</div><div class="hist-stat-lbl">平均正确率</div></div>';
+
+        listEl.innerHTML = "";
+        if (!hist.length) {
+          listEl.innerHTML = '<div class="hist-empty">暂无刷题历史记录，完成专项刷题或错题练习后会自动保存</div>';
+          return;
+        }
+        hist.forEach(function (h) {
+          var item = document.createElement("div");
+          item.className = "hist-item";
+          var pillCls = h.score >= 80 ? "is-high" : (h.score >= 60 ? "is-mid" : "is-low");
+          var statusText = h.completed
+            ? ("答对 " + h.correct + "/" + h.total + " 题")
+            : ("已答 " + h.answered + "/" + h.total + " · 对 " + h.correct);
+          item.innerHTML =
+            '<div class="hist-item-left">' +
+              '<div class="hist-item-title">' + esc(h.title) + '</div>' +
+              '<div class="hist-item-meta">' +
+                '<span class="hist-tag">' + esc(h.modeLabel) + '</span>' +
+                '<span>' + esc(statusText) + '</span>' +
+                '<span>' + esc(h.time || "") + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="hist-score-pill ' + pillCls + '">' + h.score + '%</div>';
+          listEl.appendChild(item);
+        });
+      }
+
       function switchSettingsTab(tab) {
         activeSettingsTab = tab;
         $("settings-tabs").querySelectorAll(".modal-tab-btn").forEach(function (b) {
           b.classList.toggle("active", b.dataset.stab === tab);
         });
-        ["pages", "display", "api"].forEach(function (t) {
+        ["pages", "display", "history", "api"].forEach(function (t) {
           var panel = $("stab-" + t);
+          if (!panel) return;
           var isTarget = (t === tab);
           panel.classList.toggle("hidden", !isTarget);
           panel.classList.remove("tab-panel-enter");
@@ -6537,6 +6819,7 @@
             panel.classList.add("tab-panel-enter");
           }
         });
+        if (tab === "history") renderHistoryList();
       }
 
       $("settings-tabs").addEventListener("click", function (e) {
@@ -6848,6 +7131,13 @@
           onConfirm();
         });
       }
+
+      bindTwoStepDangerBtn("btn-clear-history", "清空记录", "确认清空?", function () {
+        store.history = [];
+        saveStore();
+        renderHistoryList();
+        showToast("已清空刷题历史记录");
+      });
 
       bindTwoStepDangerBtn("btn-clear-wrong", "清空错题集", "再次点击确认清空", function () {
         store.wrong = {};
@@ -7787,6 +8077,7 @@
 
       /* ================= 全局返回与液态玻璃高光追踪 ================= */
       window.goHome = function () {
+        if (currentScreen === "quiz" && session) recordSessionHistory(false);
         closeModal();
         closeFlashCard();
         renderHome();
