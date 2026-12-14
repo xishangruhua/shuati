@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>雪地写字 · 无界真实雪原</title>
+  <style>
+    /* =====================================================================
+     * 1. CALIBRATED NEUTRAL APPLE LIQUID GLASS DESIGN TOKENS
+     * ===================================================================== */
+    :root {
+      --cfg-shell-alpha: 0.42;
+      --cfg-shell-gray: 231;
+      --cfg-blur: 6px;
+      --cfg-brightness: 90%;
+      --cfg-saturate: 150%;
+      --cfg-border-alpha: 0.18;
+      --cfg-shadow-alpha: 0.28;
+      --cfg-inner-glow: 0.42;
+
+      --accent: #e55362;
+      --accent-soft: rgba(229, 83, 98, 0.14);
+      --accent-glow: rgba(229, 83, 98, 0.34);
+
+      --lg-bg: rgba(var(--cfg-shell-gray), var(--cfg-shell-gray), var(--cfg-shell-gray), var(--cfg-shell-alpha));
+      --lg-card: rgba(255, 255, 255, 0.48);
+      --lg-card-hover: rgba(255, 255, 255, 0.76);
+      --lg-card-active: rgba(255, 255, 255, 0.90);
+      --lg-border: rgba(255, 255, 255, calc(var(--cfg-border-alpha) + 0.32));
+      --lg-text: #1c293c;
+      --lg-muted: #52647c;
+      --lg-divider: rgba(28, 41, 60, 0.12);
+      --lg-shadow: 0 10px 30px rgba(24, 38, 62, calc(var(--cfg-shadow-alpha) * 0.56)),
+                   0 2px 8px rgba(24, 38, 62, calc(var(--cfg-shadow-alpha) * 0.26));
+    }
+
+    body.dark-ui {
+      --lg-bg: rgba(24, 34, 52, 0.52);
+      --lg-card: rgba(255, 255, 255, 0.10);
+      --lg-card-hover: rgba(255, 255, 255, 0.18);
+      --lg-card-active: rgba(255, 255, 255, 0.24);
+      --lg-border: rgba(210, 230, 255, 0.22);
+      --lg-text: #eef5ff;
+      --lg-muted: #a6bdd8;
+      --lg-divider: rgba(220, 236, 255, 0.14);
+      --lg-shadow: 0 12px 34px rgba(4, 10, 22, 0.48), 0 2px 8px rgba(4, 10, 22, 0.26);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--lg-text);
+      touch-action: none;
+      background: #cfd8e3;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* =====================================================================
+     * 2. ISOLATED ZERO-LAG LIQUID GLASS SHELLS (.lg-glass-bg)
+     * ===================================================================== */
+    .lg-shell {
+      position: relative;
+      isolation: isolate;
+      box-shadow: var(--lg-shadow);
+      color: var(--lg-text);
+      pointer-events: auto;
+      transition: transform 0.26s cubic-bezier(0.32, 1.18, 0.52, 1), opacity 0.22s ease;
+    }
+
+    .lg-glass-bg {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      contain: strict;
+      transform: translateZ(0);
+      z-index: 0;
+      background: var(--lg-bg);
+      -webkit-backdrop-filter: blur(var(--cfg-blur)) brightness(var(--cfg-brightness)) saturate(var(--cfg-saturate));
+      backdrop-filter: blur(var(--cfg-blur)) brightness(var(--cfg-brightness)) saturate(var(--cfg-saturate));
+      border: 1px solid var(--lg-border);
+      box-shadow:
+        inset 0 1px 1.5px rgba(255, 255, 255, var(--cfg-inner-glow)),
+        inset 0 -1px 1px rgba(20, 35, 58, 0.08);
+    }
+
+    body.dark-ui .lg-glass-bg {
+      box-shadow:
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.22),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.28);
+    }
+
+    .lg-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* =====================================================================
+     * 3. INFINITE SNOWFIELD CANVAS & OVERLAYS
+     * ===================================================================== */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #snow-canvas.pan-mode { cursor: grab; }
+    #snow-canvas.pan-mode:active { cursor: grabbing; }
+
+    /* Non-blocking UI layout wrappers (strict pointer-events: none) */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .lg-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0;
+      color: inherit;
+      transition: transform 0.16s cubic-bezier(0.32, 1.35, 0.52, 1), background 0.15s ease, opacity 0.15s ease;
+    }
+    .lg-btn:active { transform: scale(0.91); }
+    .lg-btn:disabled { opacity: 0.34; pointer-events: none; }
+
+    .lg-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+    }
+    .lg-icon-btn:hover { background: var(--lg-card-hover); }
+    .lg-icon-btn.active-ico {
+      background: var(--lg-card-active);
+      color: var(--accent);
+    }
+
+    .v-div {
+      width: 1px;
+      height: 16px;
+      background: var(--lg-divider);
+      margin: 0 2px;
+    }
+
+    /* Scene Pill */
+    .scene-pill {
+      height: 40px;
+      border-radius: 999px;
+    }
+    .scene-pill-btn {
+      height: 40px;
+      padding: 0 13px 0 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .scene-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+    }
+
+    /* Right Zoom & Pan Pill */
+    .right-rail {
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 26;
+    }
+
+    /* Compass Jump-Back Pill */
+    #compass-pill {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      z-index: 28;
+    }
+    #compass-pill.hidden-pop {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -8px) scale(0.95);
+    }
+
+    /* Popovers */
+    .popover {
+      position: fixed;
+      top: 60px;
+      right: 12px;
+      width: min(260px, calc(100vw - 24px));
+      border-radius: 22px;
+      z-index: 40;
+      transform-origin: top right;
+    }
+    .popover.hidden-pop {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px) scale(0.95);
+    }
+
+    /* Bottom Dock */
+    .bottom-dock-wrap {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(540px, calc(100vw - 20px));
+      pointer-events: none;
+      z-index: 32;
+    }
+
+    #bottom-dock {
+      width: 100%;
+      border-radius: 28px;
+      transition: transform 0.32s cubic-bezier(0.32, 1.16, 0.52, 1), opacity 0.22s ease;
+    }
+    #bottom-dock.hidden-dock {
+      transform: translateY(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* =====================================================================
+     * 4. CONCRETE VISUAL TOOL CARDS, SLIDERS & 5-TAB SEGMENTED DOCK
+     * ===================================================================== */
+    .h-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+    }
+    .h-scroll::-webkit-scrollbar { display: none; }
+
+    .tool-card {
+      flex: 0 0 auto;
+      min-width: 68px;
+      padding: 7px 6px 6px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: var(--lg-card);
+      color: var(--lg-muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.16s cubic-bezier(0.32, 1.35, 0.52, 1), background 0.14s ease, border-color 0.14s ease;
+    }
+    body.dark-ui .tool-card { border-color: rgba(255, 255, 255, 0.14); }
+    .tool-card:hover { background: var(--lg-card-hover); }
+    .tool-card:active { transform: scale(0.93); }
+    .tool-card.active {
+      background: var(--lg-card-active);
+      color: var(--lg-text);
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(229, 83, 98, 0.2);
+    }
+    .tool-card .lbl {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    /* Segmented 5-Tab Navigation + Finish CTA */
+    .dock-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .seg-track {
+      position: relative;
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 3px;
+      border-radius: 20px;
+      background: rgba(96, 118, 148, 0.16);
+      box-shadow: inset 0 1px 2px rgba(24, 38, 62, 0.12);
+    }
+    body.dark-ui .seg-track { background: rgba(0, 0, 0, 0.28); }
+
+    .seg-glider {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / 5);
+      border-radius: 17px;
+      background: var(--lg-card-active);
+      border: 1px solid var(--lg-border);
+      box-shadow: 0 2px 8px rgba(24, 38, 62, 0.12);
+      transition: transform 0.34s cubic-bezier(0.3, 1.26, 0.48, 1);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .seg-btn {
+      position: relative;
+      z-index: 2;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--lg-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 5px 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      transition: color 0.16s ease;
+    }
+    .seg-btn.active { color: var(--lg-text); }
+
+    .cta-finish {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 210, 214, 0.55);
+      background: linear-gradient(145deg, #f26876 0%, #dc4655 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px var(--accent-glow), inset 0 1px 1.5px rgba(255, 255, 255, 0.48);
+      transition: transform 0.18s cubic-bezier(0.32, 1.35, 0.52, 1), filter 0.15s ease;
+    }
+    .cta-finish:active { transform: scale(0.93); }
+
+    /* Slider */
+    input[type="range"].lg-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(96, 118, 148, 0.28);
+      outline: none;
+      cursor: pointer;
+      flex: 1;
+    }
+    body.dark-ui input[type="range"].lg-slider { background: rgba(255, 255, 255, 0.22); }
+    input[type="range"].lg-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 2px 7px rgba(24, 38, 62, 0.24);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].lg-slider:active::-webkit-slider-thumb {
+      transform: scale(1.18);
+    }
+
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    /* =====================================================================
+     * 5. LIVE DRAGGABLE/ROTATABLE TEXT PREVIEW BOX ON SNOWFIELD
+     * ===================================================================== */
+    #text-preview-box {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%) rotate(0deg);
+      padding: 10px 18px;
+      border-radius: 16px;
+      border: 1.5px dashed var(--accent);
+      background: rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      pointer-events: auto;
+      cursor: move;
+      z-index: 25;
+      display: none;
+      min-width: 110px;
+      text-align: center;
+      touch-action: none;
+    }
+    #text-preview-box.open { display: block; }
+    #text-preview-content {
+      white-space: pre-wrap;
+      line-height: 1.25;
+      color: rgba(42, 60, 88, 0.88);
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+    }
+    body.dark-ui #text-preview-content {
+      color: rgba(235, 244, 255, 0.92);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    .txt-rot-handle {
+      position: absolute;
+      right: -13px;
+      bottom: -13px;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #fff;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Toast & Export Modal */
+    #toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translate(-50%, -8px);
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #export-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(14, 22, 36, 0.46);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 16px;
+      pointer-events: auto;
+    }
+    #export-modal.open { display: flex; }
+
+    @media (max-width: 500px) {
+      .top-bar { top: 8px; left: 8px; right: 8px; }
+      .right-rail { right: 8px; }
+      .bottom-dock-wrap { bottom: 8px; width: calc(100vw - 14px); }
+      .lg-icon-btn { width: 34px; height: 34px; }
+      .cta-finish { padding: 0 14px; font-size: 13px; }
+    }
+      :root{--cfg-blur:14px;--cfg-brightness:102%;--cfg-shell-alpha:.43;--cfg-inner-glow:.84}
+    #snow-props,#snow-weather{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+    #snow-canvas{width:100%;height:100%}
+    .lg-glass-bg{background:linear-gradient(145deg,#ffffff47,transparent 63%,#ffffff21),var(--lg-bg);
+      box-shadow:inset 0 1.3px 1.2px #ffffffe8,inset 1px 0 1px #fff8,inset -1px -1px 2px #fff6}
+    .lg-btn,.tool-card,.cta-finish,.seg-btn{touch-action:manipulation}
+    .h-scroll{touch-action:pan-x;overscroll-behavior-x:contain}
+    #bottom-dock .pane.active,#export-modal.open>.lg-shell{animation:rise .31s cubic-bezier(.18,1,.31,1)}
+    @keyframes rise{from{opacity:.1;transform:translateY(5px) scale(.99)}to{opacity:1;transform:none}}
+    .hidden-pop,#bottom-dock.hidden-dock{visibility:hidden;transition:visibility 0s .27s,transform .28s ease,opacity .18s}
+    .seg-glider{box-shadow:inset 0 1.5px 1px #fff9,0 3px 9px #14294b18;transition:transform .4s cubic-bezier(.2,1.2,.3,1)}
+    .seg-btn{transition:scale .29s cubic-bezier(.18,1.34,.32,1)}
+    .seg-btn:active{scale:.93}
+    #txt-input{min-width:0;user-select:text;-webkit-user-select:text;font-size:16px!important}
+    #export-img{user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+    #export-modal .lg-shell{max-height:94dvh;overflow:auto}
+    #font-strip{max-width:69%}
+    .bottom-dock-wrap{bottom:max(10px,env(safe-area-inset-bottom))}
+    .top-bar{top:max(10px,env(safe-area-inset-top))}
+    .popover{top:calc(50px + max(10px,env(safe-area-inset-top)))}
+    @media(max-width:445px){
+      .top-group,.top-bar{gap:4px}
+      .top-bar .lg-icon-btn{width:clamp(28px,8.3vw,35px);height:36px}
+      .scene-pill-btn{font-size:12px;padding:0 8px;gap:4px}
+      .v-div{margin:0}
+      .tool-card{min-width:calc((100% - 28px) / 5);padding-inline:4px}
+      #font-strip button{min-width:48px!important;padding-inline:4px!important}
+    }
+    @media(max-width:366px){.top-bar .lg-icon-btn{width:clamp(24px,7.9vw,29px)}.scene-pill-btn{font-size:11px;padding:0 6px}.top-bar,.top-group{gap:3px}.scene-dot{width:8px;height:8px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+
+  <!-- True Infinite, Borderless Snowfield Canvas -->
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="snow-props" aria-hidden="true"></canvas>
+  <canvas id="snow-weather" aria-hidden="true"></canvas>
+
+  <!-- Live Draggable & Rotatable Text Preview Overlay -->
+  <div id="text-preview-box">
+    <div id="text-preview-content"></div>
+    <div id="txt-rot-handle" class="txt-rot-handle" title="拖动旋转">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+   * TOP BAR (Reset + Scene Indicator | Undo, Redo, Snowfall, Sound, Physics, Hide)
+   * =================================================================== -->
+  <div class="top-bar">
+    <div class="top-group">
+      <!-- Return to 刷题 -->
+      <div class="lg-shell" style="border-radius:999px;">
+        <div class="lg-glass-bg"></div>
+        <div class="lg-inner" style="padding:2px;">
+          <button id="btn-back-shuati" class="lg-btn lg-icon-btn" title="返回刷题" onclick="try{window.parent.postMessage('close-snow-app','*');}catch(e){}">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <!-- Reset / Clear Snow -->
+      <div class="lg-shell" style="border-radius:999px;">
+        <div class="lg-glass-bg"></div>
+        <div class="lg-inner" style="padding:2px;">
+          <button id="btn-reset" class="lg-btn lg-icon-btn" title="清空雪地">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scene Indicator Pill -->
+      <div class="lg-shell scene-pill">
+        <div class="lg-glass-bg"></div>
+        <div class="lg-inner">
+          <button id="btn-scene-pill" class="lg-btn scene-pill-btn" title="切换雪地场景">
+            <span id="ui-scene-dot" class="scene-dot" style="background:#cdd4dc;"></span>
+            <span id="ui-scene-name">薄雪露地</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-group">
+      <div class="lg-shell" style="border-radius:999px;">
+        <div class="lg-glass-bg"></div>
+        <div class="lg-inner" style="display:flex;align-items:center;padding:2px 4px;gap:1px;">
+          <button id="btn-undo" class="lg-btn lg-icon-btn" title="撤销 (Ctrl+Z)" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L5 10l4-4"/><path d="M5 10h10.5a4.5 4.5 0 010 9H14"/></svg>
+          </button>
+          <button id="btn-redo" class="lg-btn lg-icon-btn" title="重做 (Ctrl+Shift+Z)" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l4-4-4-4"/><path d="M19 10H8.5a4.5 4.5 0 000 9H10"/></svg>
+          </button>
+          <div class="v-div"></div>
+          <button id="btn-snowfall" class="lg-btn lg-icon-btn active-ico" title="落雪模式：微雪缓覆">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+              <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
+            </svg>
+          </button>
+          <button id="btn-sound" class="lg-btn lg-icon-btn" title="雪地音效开关">
+            <svg id="ico-snd-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.8 5.2a9.5 9.5 0 010 13.6"/></svg>
+            <svg id="ico-snd-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:none;opacity:0.5;"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+          </button>
+          <button id="btn-physics" class="lg-btn lg-icon-btn" title="雪地物理参数">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="18" r="2" fill="currentColor"/></svg>
+          </button>
+          <button id="btn-hide-dock" class="lg-btn lg-icon-btn" title="隐藏/展开底部工具栏">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compass Jump-Back Pill (Only shown when panned far from artwork) -->
+  <div id="compass-pill" class="lg-shell hidden-pop">
+    <div class="lg-glass-bg"></div>
+    <div class="lg-inner">
+      <button id="btn-compass-back" class="lg-btn" style="height:34px;padding:0 14px;font-size:12px;font-weight:600;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        <span id="ui-compass-txt">回到作品</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Snowfall Mode Popover -->
+  <div id="pop-snowfall" class="lg-shell popover hidden-pop">
+    <div class="lg-glass-bg"></div>
+    <div class="lg-inner" style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+      <div style="font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
+        <span>落雪与积雪覆盖</span>
+        <span id="ui-sf-badge" style="font-size:11px;color:var(--accent);font-weight:600;">微雪缓覆</span>
+      </div>
+      <div id="sf-mode-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- Snow Physics Popover -->
+  <div id="pop-physics" class="lg-shell popover hidden-pop">
+    <div class="lg-glass-bg"></div>
+    <div class="lg-inner" style="padding:13px;display:flex;flex-direction:column;gap:11px;">
+      <div style="font-size:12.5px;font-weight:700;">雪地物理质感</div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;">
+          <span>雪层厚度</span><span id="val-thickness" style="font-weight:700;">38%</span>
+        </div>
+        <input id="sl-thickness" class="lg-slider" type="range" min="10" max="100" value="38" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;">
+          <span>雪粒粗糙度</span><span id="val-roughness" style="font-weight:700;">56%</span>
+        </div>
+        <input id="sl-roughness" class="lg-slider" type="range" min="15" max="100" value="56" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+   * RIGHT ZOOM & INFINITE PAN RAIL
+   * =================================================================== -->
+  <div class="right-rail">
+    <div class="lg-shell" style="border-radius:999px;">
+      <div class="lg-glass-bg"></div>
+      <div class="lg-inner" style="display:flex;flex-direction:column;align-items:center;padding:5px 3px;gap:2px;">
+        <button id="btn-zoom-in" class="lg-btn lg-icon-btn" style="width:34px;height:34px;" title="放大">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <span id="ui-zoom-pct" style="font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;">100%</span>
+        <button id="btn-zoom-out" class="lg-btn lg-icon-btn" style="width:34px;height:34px;" title="缩小">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+        <div style="width:18px;height:1px;background:var(--lg-divider);margin:3px 0;"></div>
+        <button id="btn-recenter" class="lg-btn lg-icon-btn" style="width:34px;height:34px;" title="归位 / 居中">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 9V5a1 1 0 011-1h4M20 9V5a1 1 0 00-1-1h-4M4 15v4a1 1 0 001 1h4M20 15v4a1 1 0 01-1 1h-4"/></svg>
+        </button>
+        <button id="btn-pan-mode" class="lg-btn lg-icon-btn" style="width:34px;height:34px;" title="抓手漫游无界雪原">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a1.5 1.5 0 00-3 0v3M15 9V4.5a1.5 1.5 0 00-3 0V9M12 9V5.5a1.5 1.5 0 00-3 0V12l-1.9-1.9a1.5 1.5 0 00-2.1 2.1l3.8 4.4A5 5 0 0012.6 19h1.4a5 5 0 005-5v-3a1.5 1.5 0 00-3 0"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+   * BOTTOM LIQUID GLASS DOCK (5 TABS + CONCRETE VISUAL CARDS + FINISH)
+   * =================================================================== -->
+  <div class="bottom-dock-wrap">
+    <div id="bottom-dock" class="lg-shell">
+      <div class="lg-glass-bg"></div>
+      <div class="lg-inner" style="padding:10px 10px 9px;">
+
+        <!-- Pane 1: 手写 (5 Concrete Visual Brush Cards) -->
+        <div id="pane-write" class="pane active">
+          <div id="brush-strip" class="h-scroll"></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 4px;">
+            <span style="font-size:11.5px;font-weight:600;opacity:0.78;">粗细</span>
+            <input id="sl-brush-size" class="lg-slider" type="range" min="10" max="60" value="22" />
+            <span id="val-brush-size" style="font-size:11.5px;font-weight:700;width:24px;text-align:right;font-variant-numeric:tabular-nums;">22</span>
+          </div>
+        </div>
+
+        <!-- Pane 2: 文字 (Multi-line Input + Concrete Font Previews + Live Box) -->
+        <div id="pane-text" class="pane">
+          <div style="display:flex;gap:6px;align-items:stretch;">
+            <textarea id="txt-input" rows="1" placeholder="输入雪地文字（支持换行）..." style="flex:1;min-height:36px;max-height:58px;resize:none;border-radius:14px;border:1px solid var(--lg-border);background:var(--lg-card-active);padding:7px 11px;font-size:12.5px;outline:none;line-height:1.3;"></textarea>
+            <button id="btn-carve-text" class="cta-finish" style="height:36px;padding:0 13px;font-size:12px;border-radius:14px;">印到雪地</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:7px;">
+            <div id="font-strip" class="h-scroll" style="flex:0 0 auto;"></div>
+            <input id="sl-text-size" class="lg-slider" type="range" min="32" max="116" value="62" />
+            <span id="val-text-size" style="font-size:11px;font-weight:700;width:24px;text-align:right;">62</span>
+          </div>
+        </div>
+
+        <!-- Pane 3: 雪印 (7 Concrete Visual SVG Shape Cards) -->
+        <div id="pane-stamp" class="pane">
+          <div id="stamp-strip" class="h-scroll"></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 4px;">
+            <span style="font-size:11.5px;font-weight:600;opacity:0.78;">大小</span>
+            <input id="sl-stamp-size" class="lg-slider" type="range" min="24" max="90" value="48" />
+            <button id="btn-scatter" class="lg-btn" style="padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,#668fe2,#4c71c7);box-shadow:0 3px 10px rgba(76,113,199,0.28);white-space:nowrap;">一键点缀</button>
+          </div>
+        </div>
+
+        <!-- Pane 4: 摆件 (7 Miniature Canvas Thumbnail Cards) -->
+        <div id="pane-prop" class="pane">
+          <div id="prop-strip" class="h-scroll"></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:0 4px;">
+            <span style="font-size:11.5px;font-weight:600;opacity:0.78;">大小</span>
+            <input id="sl-prop-size" class="lg-slider" type="range" min="40" max="115" value="68" />
+            <span style="font-size:10.5px;opacity:0.68;white-space:nowrap;">点雪地摆放 · 拖动挪位 · 双击移除</span>
+          </div>
+        </div>
+
+        <!-- Pane 5: 场景 (5 Concrete Snow Texture Swatch Cards) -->
+        <div id="pane-scene" class="pane">
+          <div id="scene-strip" class="h-scroll"></div>
+        </div>
+
+        <!-- 5-Tab Segmented Bar + Coral-Red Finish Button -->
+        <div class="dock-footer">
+          <div class="seg-track">
+            <div id="dock-glider" class="seg-glider"></div>
+            <button data-tab="write" data-idx="0" class="seg-btn active">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16.86 3.49a2.25 2.25 0 113.18 3.18L7.5 19.21 3 20.5l1.29-4.5L16.86 3.49z"/></svg>
+              <span>手写</span>
+            </button>
+            <button data-tab="text" data-idx="1" class="seg-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 6h14M12 6v13M9 19h6"/></svg>
+              <span>文字</span>
+            </button>
+            <button data-tab="stamp" data-idx="2" class="seg-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5l-1.35-1.25C5.6 14.6 2.5 11.8 2.5 8.3A4.8 4.8 0 017.3 3.5c1.8 0 3.5.85 4.7 2.2 1.2-1.35 2.9-2.2 4.7-2.2a4.8 4.8 0 014.8 4.8c0 3.5-3.1 6.3-8.15 10.95L12 20.5z"/></svg>
+              <span>雪印</span>
+            </button>
+            <button data-tab="prop" data-idx="3" class="seg-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="3.5"/><path d="M6.5 19.5a5.5 5.5 0 0111 0z"/></svg>
+              <span>摆件</span>
+            </button>
+            <button data-tab="scene" data-idx="4" class="seg-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>
+              <span>场景</span>
+            </button>
+          </div>
+          <button id="btn-finish" class="cta-finish">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export PNG Snapshot Modal -->
+  <div id="export-modal">
+    <div class="lg-shell" style="width:min(420px,100%);border-radius:26px;">
+      <div class="lg-glass-bg"></div>
+      <div class="lg-inner" style="padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <div style="font-size:15px;font-weight:700;">雪地留影预览</div>
+        <div style="width:100%;max-height:54vh;border-radius:16px;overflow:hidden;border:1px solid var(--lg-border);display:flex;justify-content:center;background:rgba(0,0,0,0.06);">
+          <img id="export-img" alt="雪地留影" style="max-width:100%;max-height:54vh;object-fit:contain;" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
+          <input id="chk-wm" type="checkbox" checked style="width:15px;height:15px;accent-color:var(--accent);" />
+          <span>添加冬日日期与场景印记</span>
+        </label>
+        <div style="display:flex;gap:10px;width:100%;">
+          <button id="btn-exp-close" class="tool-card" style="flex:1;padding:10px;border-radius:999px;font-size:13px;font-weight:600;">继续创作</button>
+          <button id="btn-exp-save" class="cta-finish" style="flex:1;height:40px;">保存高清 PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="lg-shell">
+    <div class="lg-glass-bg"></div>
+    <div id="toast-msg" class="lg-inner" style="padding:7px 15px;font-size:12px;font-weight:600;white-space:nowrap;">欢迎来到无界雪原</div>
+  </div>
+
+<script>
+  (()=>{
+    'use strict';
+    const $=s=>document.getElementById(s), root=document.body, canvas=$('snow-canvas'), g=canvas.getContext('2d',{alpha:false}),
+      objects=$('snow-props'), og=objects.getContext('2d'), weather=$('snow-weather'), fx=weather.getContext('2d'),
+      clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),sat=x=>clamp(x,0,1), tau=Math.PI*2, reduced=matchMedia('(prefers-reduced-motion:reduce)');
+    const state={
+      sceneIdx:0,soundOn:true,zoom:1,panMode:false,dockHidden:false,textRot:0,
+      get tab(){return tool},set tab(v){tool=v},
+      get brush(){return BRUSHES[brush].id},set brush(v){brush=BRUSHES.findIndex(b=>b.id===v)},
+      get prop(){return PROPS[prop].id},set prop(v){prop=PROPS.findIndex(b=>b.id===v)},
+      get stamp(){return STAMPS[stamp].id},set stamp(v){stamp=STAMPS.findIndex(b=>b.id===v)},
+      get fontIdx(){return font},set fontIdx(v){font=v},
+      get brushSize(){return penSize},set brushSize(v){penSize=v},
+      get thickness(){return thick},set thickness(v){thick=v},
+      get roughness(){return rough},set roughness(v){rough=v},
+      get propSize(){return propSize},set propSize(v){propSize=v},
+      get textSize(){return textSize},set textSize(v){textSize=v},
+      get stampSize(){return stampSize},set stampSize(v){stampSize=v},
+      get snowfallIdx(){return fall},set snowfallIdx(v){fall=v;invalidate()}
+    },propSprites={};
+          const SCENES = [
+        {
+          id: 'thin', name: '薄雪露地', darkUI: false, dot: '#cfd6de',
+          base: [224, 229, 236], drift: [208, 214, 224],
+          shadow: [152, 162, 178], groove: [110, 120, 136], grooveDeep: [62, 68, 78],
+          ground: [54, 58, 64], ridge: [248, 250, 254], rim: [242, 246, 252],
+          tint: [226, 232, 240, 0.08], defaultThickness: 0.38
+        },
+        {
+          id: 'morning', name: '初雪清晨', darkUI: false, dot: '#d6e4f4',
+          base: [236, 243, 252], drift: [216, 229, 246],
+          shadow: [148, 174, 212], groove: [104, 134, 178], grooveDeep: [64, 90, 136],
+          ground: [72, 82, 98], ridge: [255, 255, 255], rim: [248, 252, 255],
+          tint: [222, 236, 255, 0.10], defaultThickness: 0.78
+        },
+        {
+          id: 'warm', name: '暖阳午后', darkUI: false, dot: '#f0dfd0',
+          base: [250, 240, 228], drift: [234, 220, 208],
+          shadow: [182, 164, 178], groove: [138, 122, 146], grooveDeep: [94, 80, 108],
+          ground: [84, 72, 68], ridge: [255, 252, 246], rim: [255, 246, 234],
+          tint: [255, 232, 206, 0.12], defaultThickness: 0.72
+        },
+        {
+          id: 'twilight', name: '蓝调暮雪', darkUI: true, dot: '#6d8cb8',
+          base: [146, 168, 202], drift: [122, 144, 180],
+          shadow: [72, 96, 138], groove: [46, 68, 108], grooveDeep: [26, 42, 74],
+          ground: [32, 40, 54], ridge: [204, 222, 248], rim: [188, 210, 242],
+          tint: [74, 108, 168, 0.22], defaultThickness: 0.76
+        },
+        {
+          id: 'aurora', name: '极光雪夜', darkUI: true, dot: '#4f8c8a',
+          base: [118, 152, 162], drift: [92, 122, 146],
+          shadow: [48, 82, 102], groove: [28, 56, 78], grooveDeep: [16, 36, 54],
+          ground: [22, 32, 38], ridge: [192, 236, 232], rim: [168, 224, 222],
+          tint: [46, 122, 128, 0.24], defaultThickness: 0.80
+        }
+      ];
+
+      const SNOWFALL_MODES = [
+        { id: 'light',  name: '微雪缓覆', desc: '稀疏落雪，约2-4分钟渐覆', count: 55,  speed: 1.0, accRate: 0.0055 },
+        { id: 'medium', name: '中雪积覆', desc: '中密飘雪，约1分钟渐覆',   count: 130, speed: 1.4, accRate: 0.0155 },
+        { id: 'visual', name: '仅飘雪',   desc: '只飘雪花，不覆盖字迹',     count: 75,  speed: 1.1, accRate: 0 },
+        { id: 'off',    name: '关闭',     desc: '静谧无雪',                 count: 0,   speed: 0,   accRate: 0 }
+      ];
+
+      const BRUSHES = [
+        {
+          id: 'finger', name: '手指',
+          svg: '<path d="M5 20c4-8 8-12 12-12s7 4 11 12" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" fill="none"/>'
+        },
+        {
+          id: 'twig', name: '小树枝',
+          svg: '<path d="M5 20c4-7 8-11 12-11s7 4 11 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M14 10l4-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'
+        },
+        {
+          id: 'dots', name: '雪点点',
+          svg: '<circle cx="5" cy="19" r="2.1" fill="currentColor"/><circle cx="11" cy="12" r="2.2" fill="currentColor"/><circle cx="18" cy="11" r="2.3" fill="currentColor"/><circle cx="24" cy="16" r="2.1" fill="currentColor"/>'
+        },
+        {
+          id: 'mitten', name: '手套',
+          svg: '<path d="M6 20c4-8 8-12 11-12s7 4 11 12" stroke="currentColor" stroke-width="6.4" stroke-linecap="round" fill="none"/>'
+        },
+        {
+          id: 'fill', name: '补雪',
+          svg: '<path d="M6 19h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 14c1.5-4 4.5-6 7-6s5.5 2 7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor"/>'
+        }
+      ];
+
+      const FONTS = [
+        { id: 'hand',  name: '手写体', css: '"KaiTi", "STKaiti", "PingFang SC", cursive, sans-serif', weight: '600' },
+        { id: 'round', name: '圆润体', css: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif', weight: '600' },
+        { id: 'kai',   name: '楷体',   css: '"STKaiti", "KaiTi", "Songti SC", serif', weight: '700' },
+        { id: 'bold',  name: '粗体',   css: '"PingFang SC", "Microsoft YaHei", sans-serif', weight: '900' }
+      ];
+
+      const STAMPS = [
+        {
+          id: 'heart', name: '爱心',
+          svg: '<path d="M15 24l-1.5-1.4C8.2 17.8 5 14.9 5 11.2A5.1 5.1 0 0110.1 6c1.9 0 3.7.9 4.9 2.3A6.5 6.5 0 0119.9 6 5.1 5.1 0 0125 11.2c0 3.7-3.2 6.6-8.5 11.4L15 24z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
+        },
+        {
+          id: 'cat', name: '猫猫',
+          svg: '<path d="M7 22l1.2-13 5.3 4.2h3L21.8 9 23 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17.5" r="1.3" fill="currentColor"/><circle cx="18" cy="17.5" r="1.3" fill="currentColor"/><path d="M13.5 19.5q1.5 1.5 3 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+        },
+        {
+          id: 'star', name: '星星',
+          svg: '<polygon points="15,4.5 18.1,11 25.2,11.9 20,16.8 21.3,23.8 15,20.4 8.7,23.8 10,16.8 4.8,11.9 11.9,11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'
+        },
+        {
+          id: 'spark', name: '闪闪',
+          svg: '<path d="M15 4c0 6.5 2.5 10.5 10 11-7.5.5-10 4.5-10 11 0-6.5-2.5-10.5-10-11 7.5-.5 10-4.5 10-11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
+        },
+        {
+          id: 'flake', name: '雪花',
+          svg: '<path d="M15 4v22M4 15h22M7.2 7.2l15.6 15.6M22.8 7.2L7.2 22.8M12.5 6.5L15 9l2.5-2.5M12.5 23.5L15 21l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+        },
+        {
+          id: 'moon', name: '月亮',
+          svg: '<path d="M21 17.5A9 9 0 0112.5 6a8.8 8.8 0 108.5 11.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'
+        },
+        {
+          id: 'paw', name: '猫爪',
+          svg: '<ellipse cx="15" cy="19" rx="5.2" ry="4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="8.5" cy="13" r="2" fill="currentColor"/><circle cx="12.7" cy="9.5" r="2" fill="currentColor"/><circle cx="17.3" cy="9.5" r="2" fill="currentColor"/><circle cx="21.5" cy="13" r="2" fill="currentColor"/>'
+        }
+      ];
+
+      const PROPS = [
+        { id: 'heart',    name: '小红心' },
+        { id: 'holly',    name: '冬青果' },
+        { id: 'plum',     name: '红梅' },
+        { id: 'duck',     name: '雪鸭鸭' },
+        { id: 'bunny',    name: '雪兔子' },
+        { id: 'pinecone', name: '松果' },
+        { id: 'orange',   name: '小橘子' }
+      ];
+
+      class SnowAudio {
+        constructor() {
+          this.ctx = null;
+          this.ready = false;
+          this.gain = null;
+          this.filter = null;
+        }
+        init() {
+          if (this.ready) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            const len = this.ctx.sampleRate * 2;
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const ch = buf.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.996 * b0 + w * 0.03;
+              b1 = 0.984 * b1 + w * 0.038;
+              b2 = 0.935 * b2 + w * 0.052;
+              ch[i] = (b0 + b1 + b2 + w * 0.25) * 0.52;
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf; src.loop = true;
+            this.filter = this.ctx.createBiquadFilter();
+            this.filter.type = 'bandpass';
+            this.filter.frequency.value = 1750;
+            this.filter.Q.value = 0.9;
+            this.gain = this.ctx.createGain();
+            this.gain.gain.value = 0;
+            src.connect(this.filter);
+            this.filter.connect(this.gain);
+            this.gain.connect(this.ctx.destination);
+            src.start();
+            this.ready = true;
+          } catch (e) {}
+        }
+        setBrush(speed, pitch = 1) {
+          if (!state.soundOn || !this.ready || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const g = Math.min(0.09, speed * 0.0042);
+          const f = (1300 + Math.min(1400, speed * 38)) * pitch;
+          this.gain.gain.setTargetAtTime(g, now, 0.03);
+          this.filter.frequency.setTargetAtTime(f, now, 0.04);
+        }
+        stopBrush() {
+          if (!this.ready || !this.ctx) return;
+          this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.035);
+        }
+        playSoftTap(freq = 540, vol = 0.13) {
+          if (!state.soundOn) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const len = Math.floor(this.ctx.sampleRate * 0.08);
+            const b = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const ch = b.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+            const s = this.ctx.createBufferSource(); s.buffer = b;
+            const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            s.connect(f); f.connect(g); g.connect(this.ctx.destination);
+            s.start(now);
+          } catch (e) {}
+        }
+      }
+      const audio = new SnowAudio();
+      function buildPropSprites() {
+        const S = 140;
+        const make = (id, fn) => {
+          const c = document.createElement('canvas');
+          c.width = S; c.height = S;
+          const g = c.getContext('2d');
+          g.translate(S / 2, S / 2);
+          fn(g);
+          propSprites[id] = c;
+        };
+
+        // 1. 小红心: Cozy felt/wool red heart with subtle stitch texture & fibers
+        make('heart', g => {
+          const gr = g.createRadialGradient(-12, -16, 4, 0, 0, 48);
+          gr.addColorStop(0, '#f16072'); gr.addColorStop(0.55, '#d63448'); gr.addColorStop(1, '#9c1e2e');
+          g.fillStyle = gr;
+          drawHeartPath(g, 0, 4, 42); g.fill();
+          // Blanket-stitch edge
+          g.strokeStyle = 'rgba(255, 224, 228, 0.65)';
+          g.lineWidth = 1.6;
+          g.setLineDash([4, 4]);
+          drawHeartPath(g, 0, 4, 37); g.stroke();
+          g.setLineDash([]);
+          // Soft wool fiber speckles
+          g.fillStyle = 'rgba(255,255,255,0.18)';
+          for (let i = 0; i < 42; i++) {
+            const a = i * 2.4, r = 6 + (i * 11) % 26;
+            g.fillRect(Math.cos(a) * r, Math.sin(a) * r, 1.5, 1.5);
+          }
+        });
+
+        // 2. 冬青果: Glossy holly berries with deep green serrated leaves
+        make('holly', g => {
+          const leaf = (ang, len) => {
+            g.save(); g.rotate(ang);
+            const lg = g.createLinearGradient(0, -14, len, 14);
+            lg.addColorStop(0, '#1f5e3b'); lg.addColorStop(1, '#317c50');
+            g.fillStyle = lg;
+            g.beginPath();
+            g.moveTo(0, 0);
+            g.quadraticCurveTo(len * 0.35, -18, len * 0.65, -10);
+            g.quadraticCurveTo(len * 0.85, -16, len, 0);
+            g.quadraticCurveTo(len * 0.85, 16, len * 0.65, 10);
+            g.quadraticCurveTo(len * 0.35, 18, 0, 0);
+            g.fill();
+            g.strokeStyle = 'rgba(180,230,195,0.28)'; g.lineWidth = 1.2;
+            g.beginPath(); g.moveTo(2, 0); g.lineTo(len * 0.88, 0); g.stroke();
+            g.restore();
+          };
+          leaf(-0.45, 48); leaf(2.7, 46); leaf(1.05, 42);
+          [[-9, 4, 11], [10, 6, 10.5], [1, -9, 10]].forEach(([bx, by, br]) => {
+            const bg = g.createRadialGradient(bx - 3, by - 3, 1.5, bx, by, br);
+            bg.addColorStop(0, '#ff6b72'); bg.addColorStop(0.45, '#d61f2c'); bg.addColorStop(1, '#7f0e18');
+            g.fillStyle = bg;
+            g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+            g.fillStyle = 'rgba(255,255,255,0.75)';
+            g.beginPath(); g.ellipse(bx - 3.5, by - 3.5, 2.8, 1.8, -0.6, 0, Math.PI * 2); g.fill();
+          });
+        });
+
+        // 3. 红梅: Slender dark winter twig with 5-petal crimson plum blossoms
+        make('plum', g => {
+          g.strokeStyle = '#4a3228'; g.lineWidth = 5; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(-50, 26); g.quadraticCurveTo(-6, 6, 46, -24); g.stroke();
+          g.lineWidth = 3;
+          g.beginPath(); g.moveTo(-4, 4); g.quadraticCurveTo(10, -14, 22, -32); g.stroke();
+          const blossom = (fx, fy, r) => {
+            for (let i = 0; i < 5; i++) {
+              const a = (i * Math.PI * 2) / 5 - 0.3;
+              const px = fx + Math.cos(a) * r * 0.62, py = fy + Math.sin(a) * r * 0.62;
+              const pg = g.createRadialGradient(px, py, 1, px, py, r * 0.56);
+              pg.addColorStop(0, '#f47b8c'); pg.addColorStop(1, '#c82d46');
+              g.fillStyle = pg;
+              g.beginPath(); g.arc(px, py, r * 0.54, 0, Math.PI * 2); g.fill();
+            }
+            g.fillStyle = '#fde047';
+            for (let i = 0; i < 5; i++) {
+              const a = (i * Math.PI * 2) / 5;
+              g.beginPath(); g.arc(fx + Math.cos(a) * r * 0.22, fy + Math.sin(a) * r * 0.22, 1.5, 0, Math.PI * 2); g.fill();
+            }
+          };
+          blossom(-16, 12, 17); blossom(16, -8, 15); blossom(26, -28, 11);
+        });
+
+        // 4. 雪鸭鸭: Finely sculpted compacted-snow duckling with snow grain & peppercorn eye
+        make('duck', g => {
+          const bodyGr = g.createRadialGradient(-10, -6, 6, 4, 14, 46);
+          bodyGr.addColorStop(0, '#ffffff'); bodyGr.addColorStop(0.62, '#e6eef7'); bodyGr.addColorStop(1, '#bdccde');
+          g.fillStyle = bodyGr;
+          g.beginPath(); g.ellipse(6, 16, 36, 23, -0.06, 0, Math.PI * 2); g.fill();
+          // Sculpted tail
+          g.beginPath(); g.moveTo(34, 4); g.quadraticCurveTo(48, -4, 44, 16); g.lineTo(30, 22); g.fill();
+          // Sculpted snow head
+          const headGr = g.createRadialGradient(-24, -18, 4, -18, -10, 24);
+          headGr.addColorStop(0, '#ffffff'); headGr.addColorStop(0.68, '#e8eff8'); headGr.addColorStop(1, '#c2d0e2');
+          g.fillStyle = headGr;
+          g.beginPath(); g.arc(-18, -10, 21, 0, Math.PI * 2); g.fill();
+          // Muted natural compacted-snow/twig beak
+          g.fillStyle = '#d7b48b';
+          g.beginPath(); g.ellipse(-38, -8, 9, 4.5, -0.1, 0, Math.PI * 2); g.fill();
+          // Subtle sculpted wing crease
+          g.strokeStyle = 'rgba(130, 152, 180, 0.45)'; g.lineWidth = 2.2; g.lineCap = 'round';
+          g.beginPath(); g.arc(8, 16, 16, 0.25, Math.PI * 0.85); g.stroke();
+          // Peppercorn eye
+          g.fillStyle = '#252a32';
+          g.beginPath(); g.arc(-24, -14, 2.7, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.6)';
+          g.beginPath(); g.arc(-24.8, -14.8, 0.9, 0, Math.PI * 2); g.fill();
+        });
+
+        // 5. 雪兔子: Hand-rolled compacted-snow bunny with bamboo-leaf ears & red berry eyes
+        make('bunny', g => {
+          // Dark-green bamboo-leaf ears
+          const ear = (ex, ang) => {
+            g.save(); g.translate(ex, -22); g.rotate(ang);
+            const eg = g.createLinearGradient(0, 0, 0, -28);
+            eg.addColorStop(0, '#2a5a3a'); eg.addColorStop(1, '#447a54');
+            g.fillStyle = eg;
+            g.beginPath(); g.ellipse(0, -14, 5.5, 16, 0, 0, Math.PI * 2); g.fill();
+            g.restore();
+          };
+          ear(-9, -0.22); ear(9, 0.22);
+          // Hand-rolled snow body
+          const bGr = g.createRadialGradient(-10, -4, 5, 0, 14, 38);
+          bGr.addColorStop(0, '#ffffff'); bGr.addColorStop(0.65, '#e7eff8'); bGr.addColorStop(1, '#bccbde');
+          g.fillStyle = bGr;
+          g.beginPath(); g.ellipse(0, 14, 31, 25, 0, 0, Math.PI * 2); g.fill();
+          // Head
+          const hGr = g.createRadialGradient(-7, -14, 4, 0, -6, 24);
+          hGr.addColorStop(0, '#ffffff'); hGr.addColorStop(0.65, '#e9f0f9'); hGr.addColorStop(1, '#c1d0e2');
+          g.fillStyle = hGr;
+          g.beginPath(); g.arc(0, -6, 21, 0, Math.PI * 2); g.fill();
+          // Red Nandina berry eyes
+          [[-8, -8], [8, -8]].forEach(([ex, ey]) => {
+            g.fillStyle = '#c82333';
+            g.beginPath(); g.arc(ex, ey, 2.8, 0, Math.PI * 2); g.fill();
+            g.fillStyle = 'rgba(255,255,255,0.65)';
+            g.beginPath(); g.arc(ex - 0.8, ey - 0.8, 0.9, 0, Math.PI * 2); g.fill();
+          });
+        });
+
+        // 6. 松果: Realistic layered brown pine cone with overlapping wood scales & frosty tips
+        make('pinecone', g => {
+          const rows = [[-28, 10, 2], [-18, 19, 3], [-6, 26, 4], [7, 25, 4], [19, 18, 3], [29, 10, 2]];
+          rows.forEach(([ry, rw, n], ri) => {
+            for (let i = 0; i < n; i++) {
+              const ox = n === 1 ? 0 : -rw + (i / (n - 1)) * rw * 2;
+              const sx = ox * 0.72;
+              const sg = g.createLinearGradient(sx, ry - 8, sx, ry + 8);
+              sg.addColorStop(0, '#4e2f1d');
+              sg.addColorStop(0.7, (ri + i) % 2 ? '#7b4e31' : '#683f26');
+              sg.addColorStop(1, '#b89678');
+              g.fillStyle = sg;
+              g.beginPath(); g.ellipse(sx, ry, 10.5, 7.8, 0, 0, Math.PI * 2); g.fill();
+              // Subtle frosty scale tip
+              g.fillStyle = 'rgba(240, 246, 255, 0.34)';
+              g.beginPath(); g.ellipse(sx, ry + 5.2, 6, 1.8, 0, 0, Math.PI * 2); g.fill();
+            }
+          });
+        });
+
+        // 7. 小橘子: Tangerine with realistic procedural dimpled peel, green leaf & stem
+        make('orange', g => {
+          const og = g.createRadialGradient(-12, -12, 4, 0, 4, 38);
+          og.addColorStop(0, '#ffad42'); og.addColorStop(0.55, '#ef7418'); og.addColorStop(1, '#b84608');
+          g.fillStyle = og;
+          g.beginPath(); g.ellipse(0, 6, 33, 29, 0, 0, Math.PI * 2); g.fill();
+          // Procedural peel micro-dimples
+          g.fillStyle = 'rgba(140, 46, 0, 0.22)';
+          for (let i = 0; i < 65; i++) {
+            const a = i * 2.399, r = Math.sqrt(i / 65) * 26;
+            g.beginPath(); g.arc(Math.cos(a) * r, 6 + Math.sin(a) * r * 0.85, 1.1, 0, Math.PI * 2); g.fill();
+          }
+          // Stem & leaf
+          g.fillStyle = '#3f6212';
+          g.beginPath(); g.arc(0, -21, 3.8, 0, Math.PI * 2); g.fill();
+          g.save(); g.translate(2, -22); g.rotate(-0.42);
+          g.fillStyle = '#2f7a42';
+          g.beginPath(); g.ellipse(14, 0, 15, 6.5, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        });
+      }
+
+      /**
+       * Render a placed prop with clean 5-layer snow integration (NO bulky white blobs!)
+       */
+      const offC = document.createElement('canvas');
+      const offG = offC.getContext('2d', { willReadFrequently: true });
+
+      function drawHeartPath(g, x, y, r) {
+        g.beginPath();
+        g.moveTo(x, y + r * 0.48);
+        g.bezierCurveTo(x - r * 1.1, y - r * 0.2, x - r * 0.65, y - r * 1.02, x, y - r * 0.34);
+        g.bezierCurveTo(x + r * 0.65, y - r * 1.02, x + r * 1.1, y - r * 0.2, x, y + r * 0.48);
+        g.closePath();
+      }
+
+      function carveStampAt(type, wx, wy, size) {
+        const s = Math.ceil(size * 2.2);
+        offC.width = s; offC.height = s;
+        offG.clearRect(0, 0, s, s);
+        offG.save();
+        offG.translate(s / 2, s / 2);
+        offG.strokeStyle = '#000'; offG.fillStyle = '#000';
+        offG.lineCap = 'round'; offG.lineJoin = 'round';
+        const lw = Math.max(4.5, size * 0.15);
+        offG.lineWidth = lw;
+
+        if (type === 'heart') {
+          drawHeartPath(offG, 0, size * 0.06, size * 0.76); offG.stroke();
+        } else if (type === 'cat') {
+          offG.beginPath();
+          offG.moveTo(-size * 0.46, size * 0.34); offG.lineTo(-size * 0.40, -size * 0.34);
+          offG.lineTo(-size * 0.14, -size * 0.10); offG.lineTo(size * 0.14, -size * 0.10);
+          offG.lineTo(size * 0.40, -size * 0.34); offG.lineTo(size * 0.46, size * 0.34);
+          offG.stroke();
+          offG.beginPath();
+          offG.arc(-size * 0.16, size * 0.10, lw * 0.44, 0, Math.PI * 2);
+          offG.arc(size * 0.16, size * 0.10, lw * 0.44, 0, Math.PI * 2);
+          offG.fill();
+        } else if (type === 'star') {
+          const out = size * 0.62, inn = size * 0.26;
+          offG.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const a = (i * Math.PI) / 5 - Math.PI / 2;
+            const r = i % 2 === 0 ? out : inn;
+            if (i === 0) offG.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else offG.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          offG.closePath(); offG.stroke();
+        } else if (type === 'spark') {
+          const r = size * 0.62;
+          offG.beginPath();
+          offG.moveTo(0, -r); offG.quadraticCurveTo(0, 0, r, 0);
+          offG.quadraticCurveTo(0, 0, 0, r); offG.quadraticCurveTo(0, 0, -r, 0);
+          offG.quadraticCurveTo(0, 0, 0, -r);
+          offG.stroke();
+        } else if (type === 'flake') {
+          const r = size * 0.58;
+          for (let i = 0; i < 6; i++) {
+            offG.save(); offG.rotate((i * Math.PI) / 3);
+            offG.beginPath();
+            offG.moveTo(0, 0); offG.lineTo(0, -r);
+            offG.moveTo(0, -r * 0.58); offG.lineTo(-r * 0.22, -r * 0.78);
+            offG.moveTo(0, -r * 0.58); offG.lineTo(r * 0.22, -r * 0.78);
+            offG.stroke(); offG.restore();
+          }
+        } else if (type === 'moon') {
+          const r = size * 0.54;
+          offG.beginPath();
+          offG.arc(0, 0, r, 0.35 * Math.PI, 1.65 * Math.PI);
+          offG.quadraticCurveTo(-r * 0.16, 0, Math.cos(0.35 * Math.PI) * r, Math.sin(0.35 * Math.PI) * r);
+          offG.stroke();
+        } else if (type === 'paw') {
+          offG.beginPath(); offG.ellipse(0, size * 0.18, size * 0.34, size * 0.25, 0, 0, Math.PI * 2); offG.fill();
+          [[-0.36, -0.14], [-0.13, -0.34], [0.13, -0.34], [0.36, -0.14]].forEach(([tx, ty]) => {
+            offG.beginPath(); offG.ellipse(tx * size, ty * size, size * 0.12, size * 0.15, tx * 0.5, 0, Math.PI * 2); offG.fill();
+          });
+        }
+        offG.restore();
+        imprintOffscreen(wx, wy);
+      }
+
+    const ctx2=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')};
+    let W=0,H=0,dpr=1,cam={x:0,y:0},open=true,ready=false,raf=0,oldTime=0;
+    let tool='write',brush=1,stamp=0,prop=3,font=0,penSize=22,stampSize=48,propSize=68,textSize=62,rough=.56,thick=.38,fall=0;
+    let actions=[],cursor=0,nowSnow=0,lastLayer=0,items=[],selected=null,stroke=null,drag=null,full=true,propsDirty=true;
+    const pointer=new Map(),chips=[],flies=[],dirty=new Set(),tiles=new Map();
+    const world=(x,y)=>({x:cam.x+(x-W/2)/state.zoom,y:cam.y+(y-H/2)/state.zoom});
+    function invalidate(all=false){
+      if(all)full=propsDirty=true;
+      if(open&&!raf)raf=requestAnimationFrame(frame);
+    }
+    // Periodic, multi-scale grains. The material and all brush samples are in world coordinates.
+    const N=512,M=N-1,nPix=N*N,base=ctx2(N),baseData=base.createImageData(N,N);
+    const crust=new Float32Array(nPix),granule=new Float32Array(nPix),fluff=new Float32Array(nPix),fine=new Float32Array(nPix),spark=new Float32Array(nPix);
+    let seed=8293841;
+    function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+    function noiseBand(a,n,k) {
+      const f=Float32Array.from({length:n*n},()=>rand()*2-1),m=n-1;
+      for(let y=0,i=0;y<N;y++){
+        let v=y*n/N,j=v|0;v-=j;v=v*v*(3-2*v);
+        const j0=j*n,j1=((j+1)&m)*n;
+        for(let x=0;x<N;x++,i++){
+          let u=x*n/N,l=u|0,r=(l+1)&m;u-=l;u=u*u*(3-2*u);
+          a[i]+=k*((f[j0+l]*(1-u)+f[j0+r]*u)*(1-v)+(f[j1+l]*(1-u)+f[j1+r]*u)*v);
+        }
+      }
+    }
+    function seedSnow(){
+      // Loose aggregates live in snow coordinates so dragging, erasing and replay keep the same grain.
+      for(let k=0;k<8900;k++){
+        const x=rand()*N,y=rand()*N,r=.55+Math.pow(rand(),2.8)*3.4;
+        for(let j=Math.floor(y-r);j<y+r+1;j++)for(let i=Math.floor(x-r);i<x+r+1;i++){
+          const f=1-((x-i)**2+(y-j)**2)/(r*r);
+          if(f>0){const n=id(i,j);crust[n]=Math.max(crust[n],Math.sqrt(f)*(.7+.4*rand()))}
+        }
+      }
+      noiseBand(fluff,4,.46);noiseBand(fluff,16,.37);noiseBand(fluff,32,.28);noiseBand(fluff,64,.17);
+      noiseBand(granule,64,.54);noiseBand(granule,128,.72);noiseBand(granule,256,.5);
+      for(let i=0;i<nPix;i++){
+        fine[i]=rand()-.5;
+        const shine=rand();
+        if(shine>.992){spark[i]=.4+rand()*.6;spark[(i+1)%nPix]=.4;spark[(i+N)%nPix]=.19}
+      }
+    }
+    const id=(x,y)=>((y&M)<<9)+(x&M);
+    let paletteFrame;
+    function requestPalette(){
+      if(!paletteFrame)paletteFrame=requestAnimationFrame(()=>{paletteFrame=0;palette()});
+    }
+    function palette(){
+      const sc=SCENES[state.sceneIdx],out=baseData.data;
+      for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++){
+        const slope=(granule[id(x+1,y)]-granule[id(x-1,y)])*.64+(granule[id(x,y+1)]-granule[id(x,y-1)])*.43;
+        const micro=(slope*16+granule[i]*7+fine[i]*24+fluff[i]*15)*(.27+rough*.92);
+        const shade=(micro<0?micro*1.27:micro*.96)+spark[i]*68;
+        for(let c=0;c<3;c++)out[4*i+c]=sc.base[c]+shade*(c===0?1.09:c===1?.94:.77)-(state.sceneIdx===1?6:1);
+        out[i*4+3]=255;
+      }
+      base.putImageData(baseData,0,0);
+      for(const t of tiles.values())mark(t,0,0,T,T);
+      invalidate(true);
+    }
+    // A tile has a 26 px halo. This makes normals and shadow rays continuous across the seams.
+    const U=2,T=192,P=26,S=T+P*2;
+    function tile(tx,ty) {
+      const key=tx+','+ty;
+      let a=tiles.get(key);
+      if(!a){
+        const ctx=ctx2(T);
+        a={x:tx*T,y:ty*T,z:new Float32Array(S*S),ctx,pix:ctx.createImageData(T,T),l:T,r:0,t:T,b:0};
+        tiles.set(key,a);mark(a,0,0,T,T);
+      }
+      return a;
+    }
+    function mark(a,x0,y0,x1,y1){
+      if(x1<0||y1<0||x0>T||y0>T)return;
+      a.l=Math.max(0,Math.min(a.l,x0));a.r=Math.min(T,Math.max(a.r,x1));
+      a.t=Math.max(0,Math.min(a.t,y0));a.b=Math.min(T,Math.max(a.b,y1));
+      dirty.add(a);
+    }
+    function span(x0,y0,x1,y1,fn) {
+      for(let j=Math.floor((y0-P)/T);j<=Math.floor((y1+P)/T);j++)
+      for(let i=Math.floor((x0-P)/T);i<=Math.floor((x1+P)/T);i++){
+        const a=tile(i,j);
+        fn(a,Math.max(x0,a.x-P),Math.max(y0,a.y-P),Math.min(x1,a.x+T+P-1),Math.min(y1,a.y+T+P-1));
+        mark(a,x0-a.x-6,y0-a.y-6,x1-a.x+P,y1-a.y+P);
+      }
+    }
+    // A depression, two displaced berms and fragments of compacted snow. Repeated stamps
+    // combine by height, not opacity, so slow handwriting does not build dark dots.
+    function dab(px,py,r,power,mode,fade=1){
+      const X=px*U,Y=py*U,R=r*U,box=R*1.64+3,K=(mode===1?.98:mode===3?.43:.72)*Math.pow(R, .96)*power*fade;
+      const x0=Math.floor(X-box),y0=Math.floor(Y-box),x1=Math.ceil(X+box),y1=Math.ceil(Y+box);
+      span(x0,y0,x1,y1,(a,l,t,r,b)=>{
+        const z=a.z;
+        for(let y=t;y<=b;y++){
+          const dy=(y-Y)/R;
+          let j=(y-a.y+P)*S+l-a.x+P;
+          for(let x=l;x<=r;x++,j++){
+            const dx=(x-X)/R,d2=dx*dx+dy*dy;
+            if(d2>2.73)continue;
+            const n=id(x,y),n1=granule[n],n2=fluff[n],dust=fine[n];
+            const cl=crust[n];
+            const d=Math.sqrt(d2)+(.067*n1+.102*n2+.052*dust+.064*cl);
+            if(mode===4){if(d<1.12)z[j]*=sat((d-.72)*2.5);continue}
+            if(d<.955){
+              const v=d*d;
+              const groove=-K*(1-.33*v-.84*v*v)*(.96+n1*.068+dust*.11+n2*.124-.065*cl);
+              z[j]=Math.min(z[j],groove);
+            } else if(z[j]>=0&&d<1.61){
+              const q=(d-1.084)/(d>1.084?.41:.17),c=sat(1-q*q);
+              const ridges=(.24+.215*n1+.19*n2+.27*dust)*c*c;
+              const scattered=cl*cl*sat(1.98-d)*sat(.76+n1*.78+n2*.84)*.49;
+              z[j]=Math.max(z[j],K*(ridges+scattered+(dust>.40?.106*c:0)));
+            }
+          }
+        }
+      });
+    }
+    // A low sun from the upper left. Compare heights along a small shadow ray,
+    // then combine the local surface normal with blue skylight and contact shade.
+    function shade(a){
+      const z=a.z,out=a.pix.data,flat=baseData.data,sc=SCENES[state.sceneIdx],depth=.48+.68*thick;
+      for(let y=a.t;y<a.b;y++){
+        let j=(y+P)*S+P+a.l,ptr=(y*T+a.l)*4;
+        for(let x=a.l;x<a.r;x++,j++,ptr+=4){
+          const n=id(a.x+x,a.y+y),src=n*4,v=z[j];
+          const dx=((z[j+1]-z[j-1])*.32+(z[j+3]-z[j-3])*.06)*depth;
+          const dy=((z[j+S]-z[j-S])*.32+(z[j+3*S]-z[j-3*S])*.06)*depth;
+          const grad=(.8*dx+.57*dy+.68)/Math.sqrt(1+dx*dx+dy*dy)-.68;
+          const ray=Math.max(0,(z[j-2-S]-v)*depth-1.4,(z[j-4-3*S]-v)*depth-2.9,
+            (z[j-7-5*S]-v)*depth-5.1,(z[j-11-8*S]-v)*depth-8.4,(z[j-17-12*S]-v)*depth-12.7,(z[j-23-16*S]-v)*depth-17.5);
+          const cavity=(z[j-4]+z[j+4]+z[j-4*S]+z[j+4*S]-4*v)*depth;
+          const trough=-v*depth;
+          const occlusion=sat(cavity*.035),ambient=sat(trough/(8+Math.max(0,trough)*.57));
+          const cast=ray/(ray+2.1),ao=sat(cast*.58+occlusion*.23+ambient*.41+Math.max(0,-grad)*.42);
+          const sun=(grad>0?grad*89:grad*17)*(1-cast*.85);
+          const glitter=granule[n]*4+fine[n]*12;
+          const bare=thick<=.38?sat((trough+granule[n]*1.5+fine[n]*2.4-thick*24)/7.5):0;
+          for(let c=0;c<3;c++){
+            const diffuse=flat[src+c]+sun+Math.min(7,Math.max(0,v)*2);
+            const snow=diffuse+(sc.grooveDeep[c]+glitter-diffuse)*ao;
+            out[ptr+c]=snow+(sc.ground[c]+glitter*2-snow)*bare;
+          }
+          out[ptr+3]=255;
+        }
+      }
+      a.ctx.putImageData(a.pix,0,0,a.l,a.t,a.r-a.l,a.b-a.t);
+      a.l=a.t=T;a.r=a.b=0;
+    }
+    function paintTile(ctx,a,scale){
+      const k=scale*state.zoom/U,x=Math.round((a.x-cam.x*U)*k+W*scale*.5),y=Math.round((a.y-cam.y*U)*k+H*scale*.5);
+      if(x>T*k*-1&&y>T*k*-1&&x<W*scale&&y<H*scale){
+        const right=Math.round((a.x+T-cam.x*U)*k+W*scale*.5),bottom=Math.round((a.y+T-cam.y*U)*k+H*scale*.5);
+        ctx.drawImage(a.ctx.canvas,x,y,right-x,bottom-y);
+      }
+    }
+    function surface(ctx,scale){
+      const k=scale*state.zoom/U;
+      ctx.save();ctx.setTransform(k,0,0,k,scale*W/2-cam.x*U*k,scale*H/2-cam.y*U*k);
+      ctx.fillStyle=ctx.createPattern(base.canvas,"repeat");
+      ctx.fillRect(cam.x*U-W*scale/(2*k)-2,cam.y*U-H*scale/(2*k)-2,W*scale/k+4,H*scale/k+4);
+      ctx.restore();
+      for(const a of tiles.values())paintTile(ctx,a,scale);
+    }
+    function render(){
+      for(const a of dirty){shade(a);if(!full)paintTile(g,a,dpr)}
+      dirty.clear();
+      if(full){surface(g,dpr);updateCompass()}
+      if(propsDirty){
+        og.setTransform(1,0,0,1,0,0);og.clearRect(0,0,objects.width,objects.height);drawProps(og,dpr,true);
+      }
+      full=propsDirty=false;
+    }
+    function drawProps(ctx,scale,withUI){
+      const zoom=state.zoom,sc=SCENES[state.sceneIdx];
+      ctx.save();ctx.scale(scale,scale);
+      ctx.save();ctx.translate(W/2,H/2);ctx.scale(zoom,zoom);ctx.translate(-cam.x,-cam.y);
+      for(const p of items){
+        const moving=withUI&&drag?.target===p,r=p.size/2,lift=moving?7:0;
+        ctx.save();ctx.translate(p.x,p.y);
+        ctx.shadowColor='rgba('+sc.grooveDeep.join(',')+',.52)';ctx.shadowBlur=(lift+4)*zoom*scale;
+        ctx.shadowOffsetX=(lift+3)*zoom*scale;ctx.shadowOffsetY=(lift+6)*zoom*scale;
+        ctx.drawImage(propSprites[p.type],-r,-r-lift,p.size,p.size);
+        ctx.restore();
+        if(!moving&&nowSnow-p.time>.04){
+          ctx.save();ctx.fillStyle='rgba(255,255,255,'+sat(nowSnow-p.time)*.72+')';
+          for(let s=0;s<25;s++){
+            ctx.beginPath();ctx.arc(p.x+r*.5*Math.sin(s*2.6),p.y-r*(.08+.45*Math.abs(Math.cos(s*3.87))),1+.5*(s%4),0,tau);ctx.fill();
+          }
+          ctx.restore();
+        }
+        if(withUI&&selected===p&&!moving){
+          ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle='#e55362';ctx.lineWidth=1.4/zoom;ctx.setLineDash([4/zoom,4/zoom]);ctx.beginPath();ctx.arc(0,0,r*.95,0,tau);ctx.stroke();ctx.setLineDash([]);
+          ctx.translate(r*.72,-r*.72);ctx.scale(1/zoom,1/zoom);
+          ctx.fillStyle='#e55362';ctx.beginPath();ctx.arc(0,0,11,0,tau);ctx.fill();
+          ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(4,4);ctx.moveTo(-4,4);ctx.lineTo(4,-4);ctx.stroke();ctx.restore();
+        }
+      }
+      ctx.restore();
+      // Soft light sweeps across the field without tinting the toolbar or the saved controls.
+      const light=ctx.createLinearGradient(0,0,W*.4,H);
+      light.addColorStop(0,sc.darkUI?'#8dc8ff45':'#fff3ce54');light.addColorStop(.34,sc.darkUI?'#b5c7ff12':'#fffff91a');light.addColorStop(.68,'#8da8da09');light.addColorStop(1,'#4078bf30');
+      ctx.fillStyle=light;ctx.fillRect(0,0,W,H);
+      const edge=ctx.createRadialGradient(W*.42,H*.4,5,W*.42,H*.4,Math.hypot(W,H)*.7);
+      edge.addColorStop(0,'#fff0');edge.addColorStop(.5,'#688bb606');edge.addColorStop(1,'#33548645');
+      ctx.fillStyle=edge;ctx.fillRect(0,0,W,H);
+      ctx.restore();
+    }
+    // Distance to either side of a glyph contour, in two chamfer passes.
+    function distance(alpha,w,h,inside) {
+      const a=new Float32Array(w*h);
+      for(let i=0;i<a.length;i++)a[i]=((alpha[i*4+3]>116)===inside)?0:1000;
+      for(let i=w+1;i<a.length-w-1;i++)if(a[i])a[i]=Math.min(a[i],a[i-1]+1,a[i-w]+1,a[i-1-w]+1.414,a[i+1-w]+1.414);
+      for(let i=a.length-w-2;i>w;i--)if(a[i])a[i]=Math.min(a[i],a[i+1]+1,a[i+w]+1,a[i+1+w]+1.414,a[i-1+w]+1.414);
+      return a;
+    }
+    function imprintOffscreen(cx,cy){
+      const w=offC.width,h=offC.height,mask=offG.getImageData(0,0,w,h).data;
+      const inner=distance(mask,w,h,false),outer=distance(mask,w,h,true);
+      const x0=Math.round(cx*U-w/2),y0=Math.round(cy*U-h/2);
+      span(x0,y0,x0+w-1,y0+h-1,(a,l,t,r,b)=>{
+        for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){
+          const i=(y-y0)*w+x-x0;
+          if(outer[i]>8)continue;
+          const j=(y-a.y+P)*S+x-a.x+P,n=id(x,y),noise=granule[n]+fine[n]*.94+fluff[n]*.54;
+          const d=inner[i]-outer[i]+noise*.63;
+          if(d>.1)a.z[j]=Math.min(a.z[j],-Math.min(10,Math.sqrt(d)*3.6)*(.97+.095*noise)*imprintFade);
+          else if(a.z[j]>=0)a.z[j]=Math.max(a.z[j],sat(1-Math.abs(d+1.8)/3.7)*(1.43+1.7*noise+crust[n]*2.8)*imprintFade);
+        }
+      });
+    }
+    let imprintFade=1;
+    function applyAction(a) {
+      if(a.kind==='batch'){for(const q of a.batch)applyAction({...q,time:a.time});return}
+      if(a.kind==='props'){items=a.list.map(p=>({...p}));propsDirty=true;return}
+      if(a.kind==='clear'){tiles.clear();dirty.clear();items=[];return}
+      const k=sat(1-(nowSnow-a.time));if(!k)return;
+      if(a.kind==='line')for(let i=0;i<a.path.length;i+=4)dab(a.path[i],a.path[i+1],a.path[i+2],a.path[i+3],a.brush,k);
+      else if(a.kind==='stamp'||a.kind==='text'){
+        imprintFade=k;
+        if(a.kind==='stamp')carveStampAt(a.type,a.x,a.y,a.size*U);
+        else{
+          const f=FONTS[a.font],lines=a.text.split('\n').filter(t=>t.trim()).slice(0,6),size=a.size*U;
+          const spec=f.weight+' '+size+'px '+f.css;
+          offG.font=spec;
+          const width=Math.max(...lines.map(l=>offG.measureText(l).width));
+          const angle=a.rotation||0,co=Math.abs(Math.cos(angle)),si=Math.abs(Math.sin(angle));
+          const boxWidth=width*co+lines.length*size*1.28*si,boxHeight=width*si+lines.length*size*1.28*co;
+          const scale=Math.min(1,1760/boxWidth,1760/boxHeight);
+          offC.width=Math.ceil(boxWidth*scale)+50;offC.height=Math.ceil(boxHeight*scale)+50;
+          offG.translate(offC.width/2,offC.height/2);offG.rotate(angle);offG.scale(scale,scale);offG.font=spec;offG.textAlign="center";offG.textBaseline="middle";
+          offG.lineWidth=Math.max(1,size*.018);offG.lineJoin='round';
+          lines.forEach((l,i)=>{const y=(i-(lines.length-1)/2)*size*1.26;offG.fillText(l,0,y);offG.strokeText(l,0,y)});
+          imprintOffscreen(a.x,a.y);
+        }
+      }
+    }
+    function record(a,already=false){
+      a.time=nowSnow;
+      actions.length=cursor;actions.push(a);cursor++;
+      if(!already)applyAction(a);
+      if(a.kind==='clear'){selected=null;chips.length=0;invalidate(true)}
+      if(a.kind!=='line')audio.playSoftTap();
+      updateUndo();updateCompass();invalidate();
+    }
+    function saveProps(){record({kind:'props',list:items.map(p=>({...p}))},true);propsDirty=true}
+    function rebuild(){
+      tiles.clear();dirty.clear();items=[];selected=null;chips.length=0;
+      let begin=cursor;
+      while(begin>0&&actions[begin-1].kind!=='clear')begin--;
+      for(let i=begin;i<cursor;i++)applyAction(actions[i]);
+      updateUndo();invalidate(true);
+    }
+    function historyStep(delta){
+      if(pointer.size)return;
+      cursor=clamp(cursor+delta,0,actions.length);rebuild();closePopovers();
+    }
+    function updateUndo() {
+      $('btn-undo').disabled=!cursor;$('btn-redo').disabled=cursor===actions.length;
+      $('btn-reset').disabled=!cursor||actions[cursor-1]?.kind==='clear';
+    }
+    const stepDist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+    const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+    function throwPowder(p,r,angle,speed){
+      if(reduced.matches||brush===4||chips.length>=125)return;
+      const side=Math.random()<.5?-1:1,a=angle+side*(1.25+Math.random()*.7),v=16+Math.random()*(30+speed*44);
+      chips.push({x:p.x+Math.cos(a)*r*.87,y:p.y+Math.sin(a)*r*.87,vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:1,vh:24+Math.random()*55,r:.52+Math.random()*1.28});
+    }
+    function sample(p,r,power,theta,speed) {
+      if(brush===2&&stroke.path.length&&stepDist(p,stroke.lastDot)<r*3.4)return;
+      stroke.path.push(p.x,p.y,r,power);stroke.lastDot=p;
+      dab(p.x,p.y,r,power,brush);
+      if(Math.random()<.45)throwPowder(p,r,theta,speed);
+      invalidate();
+    }
+    function dotRadius(e,v) {
+      const pressure=e.pointerType==='pen'&&e.pressure>0?.46+.8*Math.sqrt(e.pressure):1;
+      return Math.max(1.6,penSize*.5*[1,.38,.45,1.64,1.6][brush]*pressure*(1-.19*sat(v)));
+    }
+    function continueStroke(e,last=false){
+      const pos=world(e.clientX,e.clientY),prev=stroke.point,len=stepDist(prev,pos);
+      if(!last&&len*state.zoom<.8)return;
+      const dt=Math.max(3,e.timeStamp-stroke.t);
+      const velocity=stroke.speed*.63+.37*Math.min(1.6,len*state.zoom/dt);
+      const mid=last?pos:lerp(prev,pos,.65),from=stroke.mid;
+      const r=stroke.r*.7+dotRadius(e,velocity)*.3;
+      const steps=Math.ceil((stepDist(from,prev)+stepDist(prev,mid))/Math.max(.85,r*.26));
+      for(let j=1;j<=steps;j++){
+        const u=j/steps,b=lerp(from,prev,u),d=lerp(prev,mid,u);
+        sample(lerp(b,d,u),stroke.r+(r-stroke.r)*u,1.1-.17*sat(velocity),Math.atan2(d.y-b.y,d.x-b.x),velocity);
+      }
+      stroke.r=r;stroke.mid=mid;stroke.point=pos;stroke.speed=velocity;stroke.t=e.timeStamp;
+      if(!last){audio.setBrush(1+Math.min(14,velocity*16),brush===1?1.4:.95);clearTimeout(hush);hush=setTimeout(()=>audio.stopBrush(),85)}
+    }
+    let pinch=null,hush,space=false;
+    root.addEventListener('click',e=>{
+      if(pointer.size&&e.target.closest('button')&&e.target.closest('button').id!=='btn-back-shuati'){
+        e.stopImmediatePropagation();e.preventDefault();
+      }
+    },true);
+    function zoomAt(k,x=W/2,y=H/2,p=world(x,y)){
+      state.zoom=clamp(k,.35,4);cam.x=p.x-(x-W/2)/state.zoom;cam.y=p.y-(y-H/2)/state.zoom;
+      $("ui-zoom-pct").textContent=Math.round(state.zoom*100)+"%";updateTextPreview();
+      invalidate(true);
+    }
+    function pick(p) {
+      for(let i=items.length-1;i>=0;i--)if(stepDist(p,items[i])<items[i].size*.44)return items[i];
+      return null;
+    }
+    function zeroInput(rollback=false) {
+      if(stroke&&!rollback)record({kind:'line',brush:stroke.brush,path:stroke.path},true);
+      if(drag?.target&&!rollback&&drag.moved)saveProps();
+      if(rollback&&(stroke||drag?.moved&&drag?.target))rebuild();
+      stroke=drag=pinch=null;pointer.clear();audio.stopBrush();
+    }
+    canvas.addEventListener("pointerdown",e=>{
+      if(!ready||!open)return;
+      if(state.soundOn)audio.init();
+      e.preventDefault();if(e.isTrusted)canvas.setPointerCapture(e.pointerId);
+      const x=e.clientX,y=e.clientY,p=world(x,y);
+      pointer.set(e.pointerId,{x,y});closePopovers();
+      if(pointer.size>1){
+        if(pointer.size===2){
+          if(stroke){
+            if(stroke.path.length<=20)rebuild();
+            else record({kind:'line',brush:stroke.brush,path:stroke.path},true);
+          }else if(drag?.moved&&drag.target)rebuild();
+          stroke=drag=null;audio.stopBrush();
+          const [a,b]=[...pointer.values()],c=lerp(a,b,.5);
+          pinch={distance:Math.max(8,stepDist(a,b)),p:world(c.x,c.y),k:state.zoom};
+        }
+        return;
+      }
+      if(space||state.panMode||e.button===1||e.button===2){drag={pan:true,at:{x,y},cam:{...cam}};return}
+      if(selected&&Math.hypot(p.x-selected.x-selected.size*.36,p.y-selected.y+selected.size*.36)<16/state.zoom){
+        removeProp(selected);return;
+      }
+      const hit=pick(p),target=tool==='prop'||hit===selected?hit:null;
+      if(target){
+        selected=target;propSize=target.size;$('sl-prop-size').value=propSize;drag={target,at:p,origin:{x:target.x,y:target.y}};propsDirty=true;invalidate();return;
+      }
+      selected=null;propsDirty=true;
+      if(tool==='write'){
+        const r=dotRadius(e,0);
+        stroke={kind:'line',brush,point:p,mid:p,r,speed:0,path:[],t:e.timeStamp};
+        sample(p,r*.93,.96,0,0);audio.playSoftTap(700,.045);
+      }else drag={tap:true,at:p};
+      invalidate();
+    });
+    canvas.addEventListener("pointermove",e=>{
+      if(!pointer.has(e.pointerId))return;
+      const x=e.clientX,y=e.clientY;
+      pointer.set(e.pointerId,{x,y});
+      if(pinch){
+        if(pointer.size<2)return;
+        const [a,b]=[...pointer.values()],c=lerp(a,b,.5);
+        zoomAt(pinch.k*stepDist(a,b)/pinch.distance,c.x,c.y,pinch.p);
+      }else if(drag?.pan){
+        cam={x:drag.cam.x-(x-drag.at.x)/state.zoom,y:drag.cam.y-(y-drag.at.y)/state.zoom};invalidate(true);
+      }else if(drag?.target){
+        const p=world(x,y);if(stepDist(p,drag.at)*state.zoom>3)drag.moved=true;
+        if(drag.moved){drag.target.x=drag.origin.x+p.x-drag.at.x;drag.target.y=drag.origin.y+p.y-drag.at.y;propsDirty=true;invalidate()}
+      }else if(stroke){
+        const samples=e.getCoalescedEvents?.();
+        if(samples?.length)for(const s of samples)continueStroke(s);
+        else continueStroke(e);
+      }
+    });
+    let tapped=null,tapTime=0;
+    function removeProp(p){
+      items=items.filter(b=>b!==p);selected=tapped=null;saveProps();showToast('已移除摆件');
+    }
+    function dropAt(p) {
+      if(tool==='text'&&txtInput.value.trim()){txtBoxX=pointerX(p.x);txtBoxY=pointerY(p.y);updateTextPreview()}
+      else if(tool==='stamp')record({kind:'stamp',type:STAMPS[stamp].id,size:stampSize,...p});
+      else if(tool==='prop'){selected={...p,type:PROPS[prop].id,size:propSize,time:nowSnow};items.push(selected);saveProps();audio.playSoftTap()}
+    }
+    function pointerX(x){return (x-cam.x)*state.zoom+W/2}
+    function pointerY(y){return (y-cam.y)*state.zoom+H/2}
+    function endPointer(e){
+      if(!pointer.delete(e.pointerId))return;
+      if(pinch){if(!pointer.size)pinch=null;return}
+      if(e.type!=='pointerup'){zeroInput(true);return}
+      if(stroke)continueStroke(e,true);
+      if(drag?.tap)dropAt(world(e.clientX,e.clientY));
+      if(drag?.target){
+        if(!drag.moved){
+          if(tapped===drag.target&&performance.now()-tapTime<340)removeProp(drag.target);
+          else{tapped=drag.target;tapTime=performance.now()}
+        }else{tapped=null;drag.target.time=nowSnow}
+        propsDirty=true;invalidate();
+      }
+      zeroInput();
+    }
+    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,endPointer));
+    canvas.addEventListener("wheel",e=>{e.preventDefault();zoomAt(state.zoom*Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+    function resize(){
+      if(!open)return;
+      W=innerWidth;H=innerHeight;
+      dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1),Math.sqrt(3500000/(W*H)));
+      for(const c of [canvas,objects,weather]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+      invalidate(true);
+    }
+    window.addEventListener('resize',resize);
+    canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    function snowflake(randomY){
+      const z=Math.pow(Math.random(),2);
+      return {x:Math.random()*W,y:randomY?Math.random()*H:-10,z,r:.48+z*2.05,phase:Math.random()*tau};
+    }
+    function frame(t){
+      raf=0;if(!open||document.hidden)return;
+      const dt=clamp((t-oldTime)/1000,0,.044);oldTime=t;
+      const snowfall=SNOWFALL_MODES[fall];
+      if(snowfall.accRate&&cursor){
+        nowSnow+=dt*snowfall.accRate;
+        if(!pointer.size&&nowSnow-lastLayer>.027){
+          lastLayer=nowSnow;
+          if(nowSnow-actions[cursor-1].time<1.04&&!selected)rebuild();
+        }
+      }
+      if(full||dirty.size||propsDirty)render();
+      fx.setTransform(dpr,0,0,dpr,0,0);fx.clearRect(0,0,W+1,H+1);
+      const n=reduced.matches?0:Math.ceil(snowfall.count*clamp(W*H/700000,.47,1.65));
+      while(flies.length<n)flies.push(snowflake(true));
+      for(let i=0;i<n;i++){
+        const f=flies[i];
+        f.x+=dt*(8+15*Math.sin(f.phase+t*.00093)+f.z*9);f.y+=dt*(19+f.z*51)*snowfall.speed;
+        if(f.y>H+8||f.x>W+12)flies[i]=snowflake(false);
+        fx.fillStyle='rgba(255,255,255,'+(.46+f.z*.47)+')';fx.beginPath();fx.arc(f.x,f.y,f.r,0,tau);fx.fill();
+      }
+      for(let i=chips.length-1;i>=0;i--){
+        const q=chips[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.h+=q.vh*dt;q.vh-=470*dt;
+        if(q.h<0){chips.splice(i,1);continue}
+        const x=(q.x-cam.x)*state.zoom+W/2,y=(q.y-cam.y)*state.zoom+H/2,r=q.r*state.zoom;
+        fx.fillStyle='#4f6d984d';fx.beginPath();fx.arc(x+q.h*.6,y+r,r*1.13,0,tau);fx.fill();
+        fx.fillStyle='#fff';fx.beginPath();fx.arc(x,y-q.h,r,0,tau);fx.fill();
+      }
+      if(n||chips.length||snowfall.accRate&&cursor)invalidate();
+    }
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+      }
+
+      function closePopovers() {
+        document.getElementById('pop-snowfall').classList.add('hidden-pop');
+        document.getElementById('pop-physics').classList.add('hidden-pop');
+      }
+
+      function exitPanMode() {
+        if (!state.panMode) return;
+        state.panMode = false;
+        canvas.classList.remove('pan-mode');
+        document.getElementById('btn-pan-mode').classList.remove('active-ico');
+      }
+
+      function renderBrushes() {
+        const wrap = document.getElementById('brush-strip');
+        wrap.innerHTML = '';
+        BRUSHES.forEach(b => {
+          const btn = document.createElement('button');
+          btn.className = `tool-card ${state.brush === b.id ? 'active' : ''}`;
+          btn.innerHTML = `<svg width="30" height="26" viewBox="0 0 30 26">${b.svg}</svg><span class="lbl">${b.name}</span>`;
+          btn.onclick = () => { state.brush = b.id; exitPanMode(); renderBrushes(); };
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderFonts() {
+        const wrap = document.getElementById('font-strip');
+        wrap.innerHTML = '';
+        FONTS.forEach((f, i) => {
+          const btn = document.createElement('button');
+          btn.className = `tool-card ${state.fontIdx === i ? 'active' : ''}`;
+          btn.style.minWidth = '56px'; btn.style.padding = '5px 8px';
+          btn.innerHTML = `<span style="font-family:${f.css.replaceAll('"','&quot;')};font-weight:${f.weight};font-size:15px;line-height:1.1;">雪</span><span class="lbl" style="font-size:10px;">${f.name}</span>`;
+          btn.onclick = () => { state.fontIdx = i; renderFonts(); updateTextPreview(); };
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderStamps() {
+        const wrap = document.getElementById('stamp-strip');
+        wrap.innerHTML = '';
+        STAMPS.forEach(st => {
+          const btn = document.createElement('button');
+          btn.className = `tool-card ${state.stamp === st.id ? 'active' : ''}`;
+          btn.innerHTML = `<svg width="30" height="28" viewBox="0 0 30 28">${st.svg}</svg><span class="lbl">${st.name}</span>`;
+          btn.onclick = () => { state.stamp = st.id; exitPanMode(); renderStamps(); };
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderProps() {
+        const wrap = document.getElementById('prop-strip');
+        wrap.innerHTML = '';
+        PROPS.forEach(p => {
+          const btn = document.createElement('button');
+          btn.className = `tool-card ${state.prop === p.id ? 'active' : ''}`;
+          const tc = document.createElement('canvas');
+          tc.width = 72; tc.height = 72;
+          tc.style.width = '34px'; tc.style.height = '34px';
+          const tg = tc.getContext('2d');
+          if (propSprites[p.id]) tg.drawImage(propSprites[p.id], 0, 0, 72, 72);
+          btn.appendChild(tc);
+          const lbl = document.createElement('span');
+          lbl.className = 'lbl'; lbl.textContent = p.name;
+          btn.appendChild(lbl);
+          btn.onclick = () => { state.prop = p.id; exitPanMode(); renderProps(); };
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderScenes() {
+        const wrap = document.getElementById('scene-strip');
+        wrap.innerHTML = '';
+        SCENES.forEach((sc, i) => {
+          const btn = document.createElement('button');
+          btn.className = `tool-card ${state.sceneIdx === i ? 'active' : ''}`;
+          btn.style.minWidth = '78px';
+          // Concrete miniature snow texture swatch preview
+          const sw = document.createElement('canvas');
+          sw.width = 64; sw.height = 34;
+          sw.style.width = '60px'; sw.style.height = '30px';
+          sw.style.borderRadius = '9px';
+          sw.style.border = '1px solid rgba(255,255,255,0.65)';
+          const sg = sw.getContext('2d');
+          const grd = sg.createLinearGradient(0, 0, 64, 34);
+          grd.addColorStop(0, `rgb(${sc.ridge.join(',')})`);
+          grd.addColorStop(0.55, `rgb(${sc.base.join(',')})`);
+          grd.addColorStop(1, `rgb(${sc.shadow.join(',')})`);
+          sg.fillStyle = grd; sg.fillRect(0, 0, 64, 34);
+          // Miniature snow groove accent
+          sg.strokeStyle = `rgba(${sc.groove.join(',')},0.75)`;
+          sg.lineWidth = 3.2; sg.lineCap = 'round';
+          sg.beginPath(); sg.moveTo(14, 22); sg.quadraticCurveTo(32, 10, 50, 20); sg.stroke();
+
+          btn.appendChild(sw);
+          const lbl = document.createElement('span');
+          lbl.className = 'lbl'; lbl.textContent = sc.name;
+          btn.appendChild(lbl);
+          btn.onclick = () => applyScene(i);
+          wrap.appendChild(btn);
+        });
+      }
+
+      function applyScene(idx) {
+        state.sceneIdx = idx;
+        const sc = SCENES[idx];
+        document.body.classList.toggle('dark-ui', sc.darkUI);
+        document.getElementById('ui-scene-dot').style.background = sc.dot;
+        document.getElementById('ui-scene-name').textContent = sc.name;
+        state.thickness = sc.defaultThickness;
+        document.getElementById('sl-thickness').value = Math.round(state.thickness * 100);
+        document.getElementById('val-thickness').textContent = Math.round(state.thickness * 100) + '%';
+        requestPalette();
+        renderScenes();
+      }
+
+      function renderSnowfallModes() {
+        const grid = document.getElementById('sf-mode-grid');
+        grid.innerHTML = '';
+        SNOWFALL_MODES.forEach((m, i) => {
+          const btn = document.createElement('button');
+          btn.className = `tool-card ${state.snowfallIdx === i ? 'active' : ''}`;
+          btn.style.minWidth = '0'; btn.style.alignItems = 'flex-start'; btn.style.padding = '8px 9px';
+          btn.innerHTML = `<span class="lbl" style="font-size:12px;">${m.name}</span><span style="font-size:10px;opacity:0.72;text-align:left;">${m.desc}</span>`;
+          btn.onclick = () => {
+            state.snowfallIdx = i;
+            document.getElementById('ui-sf-badge').textContent = m.name;
+            document.getElementById('btn-snowfall').classList.toggle('active-ico', m.id !== 'off');
+            document.getElementById('btn-snowfall').title = `落雪模式：${m.name}`;
+            renderSnowfallModes();
+            showToast(`落雪模式：${m.name}`);
+          };
+          grid.appendChild(btn);
+        });
+      }
+
+      // Live Draggable/Rotatable Text Preview Box
+      const txtBox = document.getElementById('text-preview-box');
+      const txtContent = document.getElementById('text-preview-content');
+      const txtInput = document.getElementById('txt-input');
+      let txtBoxX = window.innerWidth / 2, txtBoxY = window.innerHeight * 0.42;
+
+      function updateTextPreview() {
+        const val = txtInput.value.trim();
+        if (state.tab !== 'text' || !val) {
+          txtBox.classList.remove('open');
+          return;
+        }
+        const f = FONTS[state.fontIdx];
+        txtContent.textContent = val;
+        txtContent.style.fontFamily = f.css;
+        txtContent.style.fontWeight = f.weight;
+        txtContent.style.fontSize = Math.round(state.textSize * state.zoom) + 'px';
+        txtContent.style.whiteSpace='pre';
+        txtBox.style.left = txtBoxX + 'px';
+        txtBox.style.top = txtBoxY + 'px';
+        txtBox.style.transform = `translate(-50%, -50%) rotate(${state.textRot}rad)`;
+        txtBox.classList.add('open');
+      }
+
+      // Drag & Rotate Text Preview Box
+      let txtDrag = null;
+      txtBox.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#txt-rot-handle')) {
+          txtDrag = { mode: 'rot', cx: txtBoxX, cy: txtBoxY };
+        } else {
+          txtDrag = { mode: 'move', ox: e.clientX - txtBoxX, oy: e.clientY - txtBoxY };
+        }
+        try { txtBox.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      txtBox.addEventListener('pointermove', (e) => {
+        if (!txtDrag) return;
+        if (txtDrag.mode === 'move') {
+          txtBoxX = e.clientX - txtDrag.ox;
+          txtBoxY = e.clientY - txtDrag.oy;
+        } else {
+          state.textRot = Math.atan2(e.clientY - txtDrag.cy, e.clientX - txtDrag.cx) - Math.PI * 0.25;
+        }
+        updateTextPreview();
+      });
+      txtBox.addEventListener('pointerup', () => { txtDrag = null; });
+      txtBox.addEventListener('pointercancel', () => { txtDrag = null; });
+
+      txtInput.addEventListener('input', updateTextPreview);
+      document.getElementById('btn-carve-text').addEventListener('click', () => {
+        const val = txtInput.value.trim();
+        if (!val) { showToast('请先输入雪地文字'); return; }
+        record({kind:'text',...world(txtBoxX,txtBoxY),text:val,rotation:state.textRot,size:textSize,font});
+        txtInput.value = '';
+        state.textRot = 0;
+        updateTextPreview();
+        showToast('文字已印刻到雪地');
+      });
+
+      // Dock Tabs
+      function switchTab(tab) {
+        state.tab = tab;selected=null;propsDirty=true;invalidate();
+        exitPanMode();
+        let idx = 0;
+        document.querySelectorAll('#bottom-dock .seg-btn').forEach(b => {
+          const match = b.dataset.tab === tab;
+          b.classList.toggle('active', match);
+          if (match) idx = parseInt(b.dataset.idx, 10);
+        });
+        document.getElementById('dock-glider').style.transform = `translateX(${idx * 100}%)`;
+        document.querySelectorAll('#bottom-dock .pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + tab));
+        updateTextPreview();
+      }
+      document.querySelectorAll('#bottom-dock .seg-btn').forEach(b => {
+        b.addEventListener('click', () => switchTab(b.dataset.tab));
+      });
+      document.getElementById('btn-scene-pill').addEventListener('click', () => {
+        if (state.dockHidden) document.getElementById('btn-hide-dock').click();
+        switchTab('scene');
+      });
+
+      // Sliders
+      document.getElementById('sl-brush-size').addEventListener('input', e => {
+        state.brushSize = parseInt(e.target.value, 10);
+        document.getElementById('val-brush-size').textContent = state.brushSize;
+      });
+      document.getElementById('sl-text-size').addEventListener('input', e => {
+        state.textSize = parseInt(e.target.value, 10);
+        document.getElementById('val-text-size').textContent = state.textSize;
+        updateTextPreview();
+      });
+      document.getElementById('sl-stamp-size').addEventListener('input', e => {
+        state.stampSize = parseInt(e.target.value, 10);
+      });
+      document.getElementById('sl-prop-size').addEventListener('input', e => {
+        state.propSize = parseInt(e.target.value, 10);
+        if(selected){selected.size=propSize;propsDirty=true;invalidate()}
+      });
+      document.getElementById('sl-thickness').addEventListener('input', e => {
+        state.thickness = parseInt(e.target.value, 10) / 100;
+        document.getElementById('val-thickness').textContent = e.target.value + '%';
+        requestPalette();
+      });
+      document.getElementById('sl-roughness').addEventListener('input', e => {
+        state.roughness = parseInt(e.target.value, 10) / 100;
+        document.getElementById('val-roughness').textContent = e.target.value + '%';
+        requestPalette();
+      });
+      $('sl-prop-size').onchange=()=>{if(selected)saveProps()};
+      // Scatter Stamps
+      document.getElementById('btn-scatter').addEventListener('click', () => {
+        const pool = ['flake', 'star', 'spark', 'heart', 'paw', 'cat'];
+        const batch=Array.from({length:6},()=>({kind:'stamp',type:pool[Math.floor(Math.random()*pool.length)],size:28+Math.random()*20,...world(W*(.16+Math.random()*.68),H*(.18+Math.random()*.5))}));
+        record({kind:'batch',batch});showToast('已点缀冬日雪印');
+      });
+      $('btn-undo').onclick=()=>historyStep(-1);
+      $('btn-redo').onclick=()=>historyStep(1);
+      $('btn-reset').onclick=()=>{record({kind:'clear'});showToast('雪原已清空，可随时撤销')};
+      document.getElementById('btn-snowfall').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pop = document.getElementById('pop-snowfall');
+        const wasHidden = pop.classList.contains('hidden-pop');
+        closePopovers();
+        if (wasHidden) pop.classList.remove('hidden-pop');
+      });
+      document.getElementById('btn-physics').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pop = document.getElementById('pop-physics');
+        const wasHidden = pop.classList.contains('hidden-pop');
+        closePopovers();
+        if (wasHidden) pop.classList.remove('hidden-pop');
+      });
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        document.getElementById('ico-snd-on').style.display = state.soundOn ? '' : 'none';
+        document.getElementById('ico-snd-off').style.display = state.soundOn ? 'none' : '';
+        showToast(state.soundOn ? '已开启雪地音效' : '已静音');
+      });
+      document.getElementById('btn-hide-dock').addEventListener('click', () => {
+        state.dockHidden = !state.dockHidden;
+        document.getElementById('bottom-dock').classList.toggle('hidden-dock', state.dockHidden);
+        document.getElementById('btn-hide-dock').classList.toggle('active-ico', state.dockHidden);
+      });
+
+      // Right Zoom / Pan Rail
+      document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAt(state.zoom * 1.2));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAt(state.zoom * 0.83));
+      document.getElementById('btn-recenter').addEventListener('click', () => {
+        recenterCamera();
+        showToast('已居中归位');
+      });
+      document.getElementById('btn-compass-back').addEventListener('click', recenterCamera);
+      document.getElementById('btn-pan-mode').addEventListener('click', () => {
+        state.panMode = !state.panMode;
+        canvas.classList.toggle('pan-mode', state.panMode);
+        document.getElementById('btn-pan-mode').classList.toggle('active-ico', state.panMode);
+        if (state.panMode) showToast('抓手漫游模式：任意拖动无界雪原');
+      });
+
+      // High-Res PNG Export Modal
+      const expModal = document.getElementById('export-modal');
+      const expImg = document.getElementById('export-img');
+      const chkWm = document.getElementById('chk-wm');
+
+      function artworkBox(){
+        let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+        const add=(x,y,a)=>{l=Math.min(l,x-a);t=Math.min(t,y-a);r=Math.max(r,x+a);b=Math.max(b,y+a)};
+        for(const tile of tiles.values())add((tile.x+T/2)/U,(tile.y+T/2)/U,T/2/U);
+        for(const p of items)add(p.x,p.y,p.size/2);
+        return l===Infinity?null:{x:(l+r)/2,y:(t+b)/2,w:r-l,h:b-t};
+      }
+      function updateCompass(){
+        const bounds=artworkBox();
+        $('compass-pill').classList.toggle('hidden-pop',!bounds||Math.abs(pointerX(bounds.x)-W/2)<W*.65&&Math.abs(pointerY(bounds.y)-H/2)<H*.65);
+      }
+      function recenterCamera(){
+        const box=artworkBox();
+        cam={x:box?.x||0,y:box?.y||0};
+        zoomAt(box?Math.min(1.4,W/(box.w+60),H/(box.h+155)):1);
+      }
+      let pngURL='',serial=0;
+      function capturePNG(){
+        const current=++serial;
+        render();
+        const factor=Math.min(2,Math.sqrt(10000000/(W*H)),4096/Math.max(W,H));
+        const out=ctx2(Math.round(W*factor),Math.round(H*factor));
+        surface(out,factor);drawProps(out,factor,false);
+        if(chkWm.checked){
+          out.scale(factor,factor);
+          const d = new Date();
+          const sc = SCENES[state.sceneIdx];
+          const str = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} · ${sc.name}`;
+          out.font = '600 14px -apple-system, "PingFang SC", sans-serif';
+          out.fillStyle = sc.darkUI ? 'rgba(235,244,255,0.78)' : 'rgba(56,74,100,0.68)';
+          out.textAlign = 'right'; out.textBaseline = 'bottom';
+          out.fillText(str, W - 20, H - 16);
+        }
+        $('btn-exp-save').disabled=true;
+        out.canvas.toBlob(blob=>{
+          if(current!==serial||!expModal.classList.contains("open"))return;
+          if(!blob){expModal.classList.remove('open');showToast('无法导出，请稍后重试');return}
+          if(pngURL)URL.revokeObjectURL(pngURL);
+          pngURL=URL.createObjectURL(blob);expImg.src=pngURL;$('btn-exp-save').disabled=false;
+        },"image/png");
+      }
+      function closeExport(){
+        expModal.classList.remove("open");serial++;
+        if(pngURL){URL.revokeObjectURL(pngURL);pngURL="";expImg.removeAttribute("src")}
+      }
+      $('btn-finish').onclick=()=>{closePopovers();expModal.classList.add('open');capturePNG()};
+      chkWm.onchange=capturePNG;$('btn-exp-close').onclick=closeExport;
+      document.getElementById('btn-exp-save').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `雪地写字_${Date.now()}.png`;
+        a.href = expImg.src;
+        a.click();
+        showToast('高清雪地留影已保存');
+      });
+
+      function back(){
+        if(expModal.classList.contains('open'))closeExport();
+        else if(document.querySelector('.popover:not(.hidden-pop)'))closePopovers();
+        else window.parent.postMessage('close-snow-app','*');
+      }
+      window.handleSnowBack=back;
+      window.setSnowActive=on=>{
+        if(on===open)return;
+        open=on;
+        if(!on){
+          zeroInput();cancelAnimationFrame(raf);raf=0;space=false;
+          audio.ctx?.suspend().catch(()=>{});
+          setTimeout(()=>{if(!open){tiles.clear();dirty.clear();for(const c of [canvas,objects,weather])c.width=c.height=1}},390);
+        }else{resize();rebuild()}
+      };
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){back();return}
+        if(e.target.tagName==='TEXTAREA'||expModal.classList.contains('open'))return;
+        if((e.metaKey||e.ctrlKey)&&['z','y'].includes(e.key.toLowerCase())){
+          e.preventDefault();historyStep(e.shiftKey||e.key.toLowerCase()==='y'?1:-1);
+        }else if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();space=true;canvas.classList.add('pan-mode')}
+      });
+      window.addEventListener('keyup',e=>{if(e.code==='Space'){space=false;canvas.classList.toggle('pan-mode',state.panMode)}});
+      document.addEventListener('visibilitychange',()=>{if(open){if(document.hidden)zeroInput();else invalidate(true)}});
+      window.addEventListener("blur",()=>{zeroInput();space=false});
+      document.addEventListener('pointerdown',e=>{if(!e.target.closest('.popover,#btn-physics,#btn-snowfall'))closePopovers()});
+      document.querySelectorAll('button[title]').forEach(b=>b.setAttribute('aria-label',b.title));
+      resize();seedSnow();buildPropSprites();palette();renderBrushes();renderFonts();renderStamps();renderProps();renderScenes();renderSnowfallModes();updateUndo();ready=true;
+      if(!window.frameElement?.parentElement.classList.contains('open'))window.setSnowActive(false);
+  })();
+</script></body></html>
